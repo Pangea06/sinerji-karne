@@ -57,7 +57,8 @@ footer{color:var(--tx2);font-size:12px;padding:6px 16px 30px;max-width:980px;mar
 <section id="ozet" class="on">
  <div class="chips" id="donemChips"></div>
  <div class="kpis" id="kpis"></div>
- <div class="card" style="margin-top:12px"><h2>Ürün grubuna göre</h2><p class="note">Bu yıl / geçen yıl aynı dönem. Nokta = en az 1 koli alan müşteri.</p><div class="tw"><table id="grupT"></table></div></div>
+ <div class="card" id="hedefK" style="margin-top:12px"></div>
+ <div class="card" style="margin-top:12px"><h2>Ürün grubuna göre</h2><p class="note">Bu yıl / geçen yıl aynı dönem. Yan ürün altında markalar (ürün ek grup) ayrı ayrı. Nokta = en az 1 koli alan müşteri.</p><div class="tw"><table id="grupT"></table></div></div>
  <div class="card"><h2>Aylık koli</h2><p class="note" id="aylikNote"></p><div class="leg"><span><i style="background:var(--s25)"></i>2025</span><span><i style="background:var(--s26)"></i>2026</span></div><div id="chKoli"></div></div>
  <div class="card"><h2>Aylık nokta (müşteri) sayısı</h2><div class="leg"><span><i style="background:var(--s25)"></i>2025</span><span><i style="background:var(--s26)"></i>2026</span></div><div id="chNokta"></div></div>
 </section>
@@ -107,9 +108,33 @@ function drawOzet(){
   const gr = ['Erikli + IB','Çobanpınar','NPL','Yan Ürün'].filter(g => d.k26[g]||d.k25[g]);
   $('#grupT').innerHTML = `<tr><th>Grup</th><th class="n">Koli 2026</th><th class="n">2025</th><th class="n">Değişim</th><th class="n">Nokta 2026</th><th class="n">2025</th><th class="n">Değişim</th></tr>` +
     gr.map(g => { const a=d.k26[g]||{koli:0,nokta:0}, b=d.k25[g]||{koli:0,nokta:0};
-      return `<tr><td>${g}</td><td class="n">${fmt(a.koli)}</td><td class="n mut">${fmt(b.koli)}</td><td class="n">${dl(a.koli,b.koli)}</td><td class="n">${fmt(a.nokta)}</td><td class="n mut">${fmt(b.nokta)}</td><td class="n">${dl(a.nokta,b.nokta)}</td></tr>`; }).join('');
+      let h = `<tr><td><b>${g}</b></td><td class="n"><b>${fmt(a.koli)}</b></td><td class="n mut">${fmt(b.koli)}</td><td class="n">${dl(a.koli,b.koli)}</td><td class="n">${fmt(a.nokta)}</td><td class="n mut">${fmt(b.nokta)}</td><td class="n">${dl(a.nokta,b.nokta)}</td></tr>`;
+      if(g==='Yan Ürün' && (d.y26||d.y25)){ const y26=d.y26||{}, y25=d.y25||{};
+        const ms = [...new Set([...Object.keys(y26),...Object.keys(y25)])].sort((p,q)=>((y26[q]||{}).koli||0)-((y26[p]||{}).koli||0)||((y25[q]||{}).koli||0)-((y25[p]||{}).koli||0));
+        h += ms.map(m => { const a=y26[m]||{koli:0,nokta:0}, b=y25[m]||{koli:0,nokta:0};
+          return `<tr style="font-size:12.5px"><td style="padding-left:18px">${esc(m)}</td><td class="n">${fmt(a.koli)}</td><td class="n mut">${fmt(b.koli)}</td><td class="n">${dl(a.koli,b.koli)}</td><td class="n">${fmt(a.nokta)}</td><td class="n mut">${fmt(b.nokta)}</td><td class="n">${dl(a.nokta,b.nokta)}</td></tr>`; }).join(''); }
+      return h; }).join('');
 }
 drawOzet();
+// ---------- Yan ürün hedefi
+(function(){
+  const H = V.yan_hedef || 3600, ya = V.yan_aylik || [], ay = sonT.getMonth()+1;
+  const bu = (ya.find(r => r.Ay===ay)||{koli:0}).koli || 0;
+  const sonGun = new Date(sonT.getFullYear(), ay, 0).getDate();
+  let isg = 0, top = 0; for(let g=1; g<=sonGun; g++){ const w = new Date(sonT.getFullYear(), ay-1, g).getDay(); if(w!==0){ top++; if(g>sonT.getDate()) isg++; } }
+  const gecen = top - isg, beklenen = Math.round(H*gecen/top), oran = bu/H*100, kalan = Math.max(0, H-bu);
+  const renk = bu>=beklenen ? 'var(--up)' : 'var(--down)';
+  const satir = ya.filter(r => r.Ay<=ay).map(r => { const p = Math.min(100, r.koli/H*100);
+    return `<div style="display:grid;grid-template-columns:34px 1fr 92px;gap:8px;align-items:center;font-size:13px;margin:3px 0"><span class="mut">${AY[r.Ay-1]}</span>
+      <div style="background:var(--chip);border-radius:6px;height:14px;position:relative"><div style="width:${p}%;height:100%;border-radius:6px;background:${r.koli>=H?'var(--up)':'var(--s26)'}"></div></div>
+      <span class="n" style="text-align:right">${fmt(r.koli)} <span class="mut">%${fmt(r.koli/H*100)}</span></span></div>`; }).join('');
+  $('#hedefK').innerHTML = `<h2>Yan ürün aylık hedefi: ${fmt(H)} koli</h2>
+    <p class="note">${AY[ay-1]} ayı ${sonT.getDate()}. güne kadar. Pazar hariç ${top} iş günü varsayıldı.</p>
+    <div class="kpis"><div class="kpi"><div class="l">Bu ay yapılan</div><div class="v">${fmt(bu)}</div><div class="d">hedef gerçekleşme <b>%${fmt(oran)}</b></div></div>
+    <div class="kpi"><div class="l">Bugüne kadar olması gereken</div><div class="v" style="color:${renk}">${fmt(beklenen)}</div><div class="d">${bu>=beklenen?'<span class="up">hedefin önündesin</span>':`<span class="down">${fmt(beklenen-bu)} koli geride</span>`}</div></div>
+    <div class="kpi"><div class="l">Kalan</div><div class="v">${fmt(kalan)}</div><div class="d mut">${isg?`günde ~${fmt(Math.ceil(kalan/isg))} koli (${isg} iş günü)`:'ay bitti'}</div></div></div>
+    <div style="margin-top:12px"><div class="note" style="margin-bottom:4px">2026 aylara göre yan ürün (hedef ${fmt(H)})</div>${satir}</div>`;
+})();
 const tip = $('#tip');
 function showTip(e, html){ tip.innerHTML = html; tip.style.display='block'; const x = Math.min(e.clientX+12, innerWidth-tip.offsetWidth-8); tip.style.left = x+'px'; tip.style.top = (e.clientY-44)+'px'; }
 function hideTip(){ tip.style.display='none'; }
