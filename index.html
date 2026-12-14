@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sinerji temsilci karnesi</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0a2540">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sinerji Karne">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="claude:search" content="Satış temsilcilerinin şifreyle girip kendi bölgesinin koli ve nokta karnesini gördüğü sayfa. Özet, almayan müşteriler, kayıp ve yeni müşteriler, kampanya dışı iskonto ve marka tabloları.">
 <style>
 :root{--bg:#f6f6f4;--card:#fff;--tx:#191919;--tx2:#666;--line:#e4e4e0;--s26:#257de0;--s25:#b9b9b4;--up:#008a17;--down:#d03b3c;--chip:#ecebe7}
@@ -279,5 +287,6 @@ let k = null; try{ k = localStorage.getItem('snj_s'); }catch(e){}
 if(k) dene(k, true);
 }
 </script>
+<script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>
