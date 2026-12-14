@@ -38,20 +38,21 @@ footer{color:var(--tx2);font-size:12px;padding:6px 16px 30px;max-width:980px;mar
 #giris .hata{color:#ffb3c6;min-height:22px;font-size:14px;margin-top:10px}#giris label{font-size:14px;display:flex;gap:8px;align-items:center;margin-bottom:14px;color:#cfe9ff}
 #giris label input{width:auto;margin:0}
 #ust{display:none;gap:6px;flex-wrap:wrap;padding:10px 12px 0;align-items:center}#ust button{border:0;background:var(--chip);color:var(--tx);padding:7px 11px;border-radius:16px;font-size:13px;cursor:pointer}
-#ust button.on{background:var(--s26);color:#fff}#cikis{margin-left:auto;font-size:13px;color:var(--tx2);background:none;border:0;cursor:pointer;padding:8px}
+#ust button.on{background:var(--s26);color:#fff}#genel{display:none;padding:12px;max-width:980px;margin:0 auto}.genelmod header,.genelmod nav,.genelmod main,.genelmod footer{display:none}.genelmod #genel{display:block}
+#cikis{margin-left:auto;font-size:13px;color:var(--tx2);background:none;border:0;cursor:pointer;padding:8px}
 .gizli header,.gizli nav,.gizli main,.gizli footer{display:none}
-</style>
+#iskonto{display:none!important}</style>
 </head>
 <body>
 <div id="giris"><form id="gf"><h1>Sinerji karne</h1><p>Bölgenin koli ve nokta karnesi. Şifreni yaz.</p>
 <input id="sifre" type="password" autocomplete="current-password" placeholder="Şifre" autocapitalize="off" autocorrect="off" spellcheck="false">
 <label><input type="checkbox" id="hatirla" checked> Bu telefonda beni hatırla</label>
 <button id="gb" type="submit">Gir</button><div class="hata" id="hata"></div></form></div>
-<div id="ust"></div><button id="cikis" type="button" style="display:none">Çıkış</button>
+<div id="ust"></div><div id="genel"></div><button id="cikis" type="button" style="display:none">Çıkış</button>
 
 <header><h1 id="h1"></h1><div class="sub" id="sub"></div></header>
 <nav id="nav">
- <button data-s="ozet" class="on">Özet</button><button data-s="almayan">Almayanlar</button><button data-s="musteri">Kayıp / Yeni</button><button data-s="iskonto">Kampanya dışı</button><button data-s="marka">Markalar</button>
+ <button data-s="ozet" class="on">Özet</button><button data-s="almayan">Almayanlar</button><button data-s="musteri">Kayıp / Yeni</button><button data-s="marka">Markalar</button>
 </nav>
 <main>
 <section id="ozet" class="on">
@@ -225,14 +226,43 @@ function goster(o){
   cik.style.display = 'block'; document.querySelector('header').appendChild(cik);
   if(o.tur === 'hepsi'){
     ust.style.display = 'flex';
-    const sec = i => { ust.querySelectorAll('button').forEach((b,j) => b.classList.toggle('on', i===j));
+    const sec = i => {
       document.querySelectorAll('nav button').forEach((b,j) => b.classList.toggle('on', j===0));
       document.querySelectorAll('section').forEach((s,j) => s.classList.toggle('on', j===0));
       start(o.list[i]); };
-    ust.innerHTML = o.list.map(v => `<button type="button">${esc(v.bolge)}</button>`).join('');
-    ust.querySelectorAll('button').forEach((b,i) => b.onclick = () => sec(i));
-    sec(0);
+    const L = o.list, G = o.genel;
+    ust.innerHTML = (G?'<button type="button"><b>Genel toplam</b></button>':'') + L.map(v => `<button type="button">${esc(v.bolge)}</button>`).join('');
+    const bs = [...ust.querySelectorAll('button')];
+    const secG = () => { bs.forEach((b,j) => b.classList.toggle('on', j===0)); document.body.classList.add('genelmod'); ust.after(cik); genelCiz(G); };
+    bs.forEach((b,i) => b.onclick = () => { if(G && i===0) return secG(); document.body.classList.remove('genelmod'); document.querySelector('header').appendChild(cik); sec(G?i-1:i); bs.forEach((x,j)=>x.classList.toggle('on', j===i)); });
+    if(G){ start(L[0]); secG(); } else sec(0);
   } else start(o.v);
+}
+
+const gf = (x,d=0) => x==null||isNaN(x) ? '–' : Number(x).toLocaleString('tr-TR',{maximumFractionDigits:d,minimumFractionDigits:d});
+const gd = (a,b) => { if(!b) return '<span class="mut">–</span>'; const p=(a-b)/b*100; return `<span class="${p>=0?'up':'down'}">${p>=0?'▲ +':'▼ '}${gf(p,1)}%</span>`; };
+const AYG = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+function genelCiz(G){
+  const s = new Date(G.son), ay = s.getMonth()+1, a = G.bu26, b = G.bu25;
+  const k = (l,x,y,ek='') => `<div class="kpi"><div class="l">${l}</div><div class="v">${gf(x)}</div><div class="d">${gd(x,y)} <span class="mut">2025 aynı dönem: ${gf(y)}</span>${ek}</div></div>`;
+  const bl = n => { const x = String(n).replace(/^Diğer: /,''), m = x.match(/^(.*?) \((.*)\)$/); return m ? `${esc(m[1])}<div class="mut" style="font-size:11.5px">${esc(m[2].replace('Selçuk Akar','Semih Yıldız'))}</div>` : esc(x); };
+  let top = 0, gec = 0; for(let g=1; g<=new Date(s.getFullYear(), ay, 0).getDate(); g++){ if(new Date(s.getFullYear(), ay-1, g).getDay()!==0){ top++; if(g<=s.getDate()) gec++; } }
+  const tempo = G.hedef*gec/top;
+  const yanH = r => /^Diğer/.test(r.Bolge) ? '' : `<span class="${(r.yan||0)>=tempo?'up':'down'}">%${gf((r.yan||0)/G.hedef*100)}</span>`;
+  const a25 = m => G.aylik25.find(r => r.Ay===m) || {};
+  document.getElementById('genel').innerHTML = `
+  <h1 style="font-size:22px;margin:4px 0 2px">Sinerji genel toplam</h1>
+  <div class="mut" style="font-size:13px;margin-bottom:12px">${AYG[ay-1]} 1-${s.getDate()} (${s.toLocaleDateString('tr-TR')} tarihine kadar), tüm bölgeler + kurumsal + merkez depo</div>
+  <div class="kpis">${k('Bu ay toplam koli',a.koli,b.koli)}${k('Yan ürün koli',a.yan,b.yan)}${k('Erikli + Int.Brand litre',a.litre,b.litre, `<div class="mut">${gf(a.su_koli)} koli</div>`)}${k('Sipariş alınan nokta',a.nokta,b.nokta, `<div class="mut">Erikli + IB alan: ${gf(a.su_nokta)}</div>`)}</div>
+  <div class="card" style="margin-top:12px"><h2>Bölgelere göre bu ay</h2><p class="note">Yan ürün % = aylık ${gf(G.hedef)} koli hedefine göre (yeşil: bugüne kadar olması gereken ${gf(tempo)} kolinin üstünde, Pazar hariç).</p><div class="tw"><table>
+   <tr><th>Bölge</th><th class="n">Toplam koli</th><th class="n">Yan ürün</th><th class="n">Hedef</th><th class="n">E+IB litre</th><th class="n">Nokta</th></tr>
+   ${G.bolge.map(r => `<tr><td>${bl(r.Bolge)}</td><td class="n">${gf(r.koli)}</td><td class="n">${gf(r.yan)}</td><td class="n">${yanH(r)}</td><td class="n">${gf(r.litre)}</td><td class="n">${gf(r.nokta)}</td></tr>`).join('')}
+   <tr><td><b>Toplam</b></td><td class="n"><b>${gf(a.koli)}</b></td><td class="n"><b>${gf(a.yan)}</b></td><td></td><td class="n"><b>${gf(a.litre)}</b></td><td class="n"><b>${gf(a.nokta)}</b></td></tr></table></div></div>
+  <div class="card"><h2>2026 aylara göre</h2><p class="note">Parantez içi 2025 aynı ay. ${AYG[ay-1]} ayı ${s.getDate()}. güne kadar.</p><div class="tw"><table>
+   <tr><th>Ay</th><th class="n">Toplam koli</th><th class="n">Yan ürün koli</th><th class="n">E+IB litre</th><th class="n">Nokta</th></tr>
+   ${G.aylik.map(r => { const p=a25(r.Ay); return `<tr><td>${AYG[r.Ay-1]}</td><td class="n">${gf(r.koli)} <div class="mut" style="font-size:11.5px">(${gf(p.koli)})</div></td><td class="n">${gf(r.yan)} <div class="mut" style="font-size:11.5px">(${gf(p.yan)})</div></td><td class="n">${gf(r.litre)} <div class="mut" style="font-size:11.5px">(${gf(p.litre)})</div></td><td class="n">${gf(r.nokta)} <div class="mut" style="font-size:11.5px">(${gf(p.nokta)})</div></td></tr>`; }).join('')}
+  </table></div></div>`;
+  scrollTo(0,0);
 }
 const norm = s => s.toLocaleLowerCase('tr').replace(/[çğıöşüâî]/g, c => ({'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u','â':'a','î':'i'}[c])).replace(/[^a-z0-9]/g,'');
 const esc = s => String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
