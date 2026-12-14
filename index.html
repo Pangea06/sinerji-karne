@@ -67,6 +67,7 @@ footer{color:var(--tx2);font-size:12px;padding:6px 16px 30px;max-width:980px;mar
  <div class="chips" id="donemChips"></div>
  <div class="kpis" id="kpis"></div>
  <div class="card" id="hedefK" style="margin-top:12px"></div>
+ <div class="card" id="primK"></div>
  <div class="card" style="margin-top:12px"><h2>Ürün grubuna göre</h2><p class="note">Bu yıl / geçen yıl aynı dönem. Yan ürün altında markalar (ürün ek grup) ayrı ayrı. Nokta = en az 1 koli alan müşteri.</p><div class="tw"><table id="grupT"></table></div></div>
  <div class="card"><h2>Aylık koli</h2><p class="note" id="aylikNote"></p><div class="leg"><span><i style="background:var(--s25)"></i>2025</span><span><i style="background:var(--s26)"></i>2026</span></div><div id="chKoli"></div></div>
  <div class="card"><h2>Aylık nokta (müşteri) sayısı</h2><div class="leg"><span><i style="background:var(--s25)"></i>2025</span><span><i style="background:var(--s26)"></i>2026</span></div><div id="chNokta"></div></div>
@@ -127,6 +128,23 @@ function drawOzet(){
       return h; }).join('');
 }
 drawOzet();
+// ---------- Prim
+(function(){
+  const el = $('#primK'); if(!V.prim){ el.style.display='none'; return; } el.style.display='';
+  const [b, g] = V.prim, s = b.simdi, tm = b.tahmin, yz = o => '%' + fmt(o*100, o*100%1?1:0);
+  const kal = x => x.kalem.map(k => `<tr><td>${esc(k[0])}</td><td class="n">${fmt(k[1])} ₺</td><td class="n">${yz(k[2])}</td><td class="n"><b>${fmt(k[3])} ₺</b></td></tr>`).join('');
+  const tablo = x => `<div class="tw"><table><tr><th>Kalem</th><th class="n">Ciro (KDV dahil)</th><th class="n">Oran</th><th class="n">Prim</th></tr>${kal(x)}<tr><td><b>Toplam</b></td><td class="n"><b>${fmt(x.ciro)} ₺</b></td><td></td><td class="n"><b>${fmt(x.prim)} ₺</b></td></tr></table></div>`;
+  const kad = b.toptan ? 'Toptan kanalında tüm satışlardan %0,5.' : 'Su %1. Yan ürün aylık koliye göre: 3.600 ve üstü %1,7 · 3.300-3.599 %1,5 · 3.000-3.299 %1,2 · 3.000 altı %1. Liste fiyatından %12\'den fazla aşağı satılan satırlar %0,5.';
+  el.innerHTML = `<h2>Prim</h2><p class="note">KDV dahil ciro üzerinden. ${kad}</p>
+   <div class="kpis"><div class="kpi"><div class="l">Bu ay şu ana kadar</div><div class="v">${fmt(s.prim)} ₺</div><div class="d mut">${fmt(s.ciro)} ₺ ciro${b.toptan?'':' · yan ürün '+fmt(s.yan_koli)+' koli ('+yz(s.yan_oran)+')'}</div></div>
+   ${tm?`<div class="kpi"><div class="l">Tahmini ay sonu (iş gününe göre)</div><div class="v" style="color:var(--s26)">${fmt(tm.prim)} ₺</div><div class="d mut">${fmt(tm.koli)} koli · ${fmt(tm.ciro)} ₺ ciro${b.toptan?'':' · yan ürün '+fmt(tm.yan_koli)+' koli ('+yz(tm.yan_oran)+')'}</div></div>`:''}
+   ${g?`<div class="kpi"><div class="l">Geçen ay (${esc(g.donem)})</div><div class="v">${fmt(g.simdi.prim)} ₺</div><div class="d mut">${fmt(g.simdi.ciro)} ₺ ciro${b.toptan?'':' · yan ürün '+fmt(g.simdi.yan_koli)+' koli'}</div></div>`:''}</div>
+   <p class="note" style="margin-top:10px">Tahmin: ${b.is_gunu[0]} iş gününün (Pazar hariç) ${b.is_gunu[1]}'i geçti; bugüne kadarki satış temposu ay sonuna taşındı.${tm&&!b.toptan&&tm.yan_oran!==s.yan_oran?` Bu tempoyla yan üründe kademe ${yz(s.yan_oran)}'den ${yz(tm.yan_oran)}'e çıkar.`:''}</p>
+   <details style="margin-top:6px"><summary style="cursor:pointer;color:var(--s26)">Hesap detayı</summary>
+   <h3 style="font-size:14px;margin:10px 0 4px">${esc(b.donem)}, şu ana kadar</h3>${tablo(s)}
+   ${tm?`<h3 style="font-size:14px;margin:12px 0 4px">Tahmini ay sonu</h3>${tablo(tm)}`:''}
+   ${g?`<h3 style="font-size:14px;margin:12px 0 4px">${esc(g.donem)}</h3>${tablo(g.simdi)}`:''}</details>`;
+})();
 // ---------- Yan ürün hedefi
 (function(){
   if(V.sadece_eib){ $('#hedefK').style.display='none'; return; } $('#hedefK').style.display='';
@@ -144,6 +162,7 @@ drawOzet();
     <p class="note">${AY[ay-1]} ayı ${sonT.getDate()}. güne kadar. Pazar hariç ${top} iş günü varsayıldı.</p>
     <div class="kpis"><div class="kpi"><div class="l">Bu ay yapılan</div><div class="v">${fmt(bu)}</div><div class="d">hedef gerçekleşme <b>%${fmt(oran)}</b></div></div>
     <div class="kpi"><div class="l">Bugüne kadar olması gereken</div><div class="v" style="color:${renk}">${fmt(beklenen)}</div><div class="d">${bu>=beklenen?'<span class="up">hedefin önündesin</span>':`<span class="down">${fmt(beklenen-bu)} koli geride</span>`}</div></div>
+    <div class="kpi"><div class="l">Tahmini ay sonu</div><div class="v" style="color:var(--s26)">${fmt(gecen?bu*top/gecen:bu)}</div><div class="d mut">bu tempoyla (iş gününe göre)</div></div>
     <div class="kpi"><div class="l">Kalan</div><div class="v">${fmt(kalan)}</div><div class="d mut">${isg?`günde ~${fmt(Math.ceil(kalan/isg))} koli (${isg} iş günü)`:'ay bitti'}</div></div></div>
     <div style="margin-top:12px"><div class="note" style="margin-bottom:4px">2026 aylara göre yan ürün (hedef ${fmt(H)})</div>${satir}</div>`;
 })();
@@ -252,7 +271,7 @@ function goster(o){
     const L = o.list, G = o.genel;
     ust.innerHTML = (G?'<button type="button"><b>Genel toplam</b></button>':'') + L.map(v => `<button type="button">${esc(v.bolge)}</button>`).join('');
     const bs = [...ust.querySelectorAll('button')];
-    const secG = () => { bs.forEach((b,j) => b.classList.toggle('on', j===0)); document.body.classList.add('genelmod'); ust.after(cik); genelCiz(G); };
+    const secG = () => { bs.forEach((b,j) => b.classList.toggle('on', j===0)); document.body.classList.add('genelmod'); ust.after(cik); genelCiz(G, L); };
     bs.forEach((b,i) => b.onclick = () => { if(G && i===0) return secG(); document.body.classList.remove('genelmod'); document.querySelector('header').appendChild(cik); sec(G?i-1:i); bs.forEach((x,j)=>x.classList.toggle('on', j===i)); });
     if(G){ start(L[0]); secG(); } else sec(0);
   } else start(o.v);
@@ -261,7 +280,7 @@ function goster(o){
 const gf = (x,d=0) => x==null||isNaN(x) ? '–' : Number(x).toLocaleString('tr-TR',{maximumFractionDigits:d,minimumFractionDigits:d});
 const gd = (a,b) => { if(!b) return '<span class="mut">–</span>'; const p=(a-b)/b*100; return `<span class="${p>=0?'up':'down'}">${p>=0?'▲ +':'▼ '}${gf(p,1)}%</span>`; };
 const AYG = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-function genelCiz(G){
+function genelCiz(G, L){
   const s = new Date(G.son), ay = s.getMonth()+1, a = G.bu26, b = G.bu25;
   const k = (l,x,y,ek='') => `<div class="kpi"><div class="l">${l}</div><div class="v">${gf(x)}</div><div class="d">${gd(x,y)} <span class="mut">2025 aynı dönem: ${gf(y)}</span>${ek}</div></div>`;
   const bl = n => { const x = String(n).replace(/^Diğer: /,''), m = x.match(/^(.*?) \((.*)\)$/); return m ? `${esc(m[1])}<div class="mut" style="font-size:11.5px">${esc(m[2].replace('Selçuk Akar','Semih Yıldız'))}</div>` : esc(x); };
@@ -277,6 +296,12 @@ function genelCiz(G){
    <tr><th>Bölge</th><th class="n">Toplam koli</th><th class="n">Yan ürün</th><th class="n">Hedef</th><th class="n">E+IB litre</th><th class="n">Nokta</th></tr>
    ${G.bolge.map(r => `<tr><td>${bl(r.Bolge)}</td><td class="n">${gf(r.koli)}</td><td class="n">${gf(r.yan)}</td><td class="n">${yanH(r)}</td><td class="n">${gf(r.litre)}</td><td class="n">${gf(r.nokta)}</td></tr>`).join('')}
    <tr><td><b>Toplam</b></td><td class="n"><b>${gf(a.koli)}</b></td><td class="n"><b>${gf(a.yan)}</b></td><td></td><td class="n"><b>${gf(a.litre)}</b></td><td class="n"><b>${gf(a.nokta)}</b></td></tr></table></div></div>
+  <div class="card"><h2>Tahmini ay sonu kapanış</h2><p class="note">${top} iş gününün (Pazar hariç) ${gec}'i geçti; bugüne kadarki tempo ay sonuna taşındı. Parantez içi 2025 ${AYG[ay-1]} tam ay.</p>
+   <div class="kpis">${[['Toplam koli','koli'],['Yan ürün koli','yan'],['Erikli + IB litre','litre']].filter(x => !(G.sadece_eib && x[1]==='yan')).map(([l,f]) => `<div class="kpi"><div class="l">${l}</div><div class="v" style="color:var(--s26)">${gf(a[f]*top/gec)}</div><div class="d mut">(${gf((G.aylik25.find(r=>r.Ay===ay)||{})[f])})</div></div>`).join('')}</div></div>
+  ${L.some(v => v.prim) ? `<div class="card"><h2>Prim (KDV dahil ciro)</h2><p class="note">Bu ay şu ana kadar, tahmini ay sonu ve geçen ay. Şeyma OOH primsiz.</p><div class="tw"><table>
+   <tr><th>Bölge</th><th class="n">Ciro</th><th class="n">Prim şimdi</th><th class="n">Tahmini prim</th><th class="n">Geçen ay prim</th></tr>
+   ${L.filter(v => v.prim).map(v => { const [b,g] = v.prim; return `<tr><td>${esc(v.bolge)}<div class="mut" style="font-size:11.5px">${esc(v.kisi)}${b.toptan?'':' · yan %'+gf(b.simdi.yan_oran*100,1)}</div></td><td class="n">${gf(b.simdi.ciro)} ₺</td><td class="n"><b>${gf(b.simdi.prim)} ₺</b></td><td class="n" style="color:var(--s26)">${gf((b.tahmin||b.simdi).prim)} ₺</td><td class="n mut">${g?gf(g.simdi.prim)+' ₺':'–'}</td></tr>`; }).join('')}
+   <tr><td><b>Toplam</b></td><td class="n"><b>${gf(L.filter(v=>v.prim).reduce((x,v)=>x+v.prim[0].simdi.ciro,0))} ₺</b></td><td class="n"><b>${gf(L.filter(v=>v.prim).reduce((x,v)=>x+v.prim[0].simdi.prim,0))} ₺</b></td><td class="n"><b>${gf(L.filter(v=>v.prim).reduce((x,v)=>x+(v.prim[0].tahmin||v.prim[0].simdi).prim,0))} ₺</b></td><td class="n"><b>${gf(L.filter(v=>v.prim&&v.prim[1]).reduce((x,v)=>x+v.prim[1].simdi.prim,0))} ₺</b></td></tr></table></div></div>` : ''}
   <div class="card"><h2>2026 aylara göre</h2><p class="note">Parantez içi 2025 aynı ay. ${AYG[ay-1]} ayı ${s.getDate()}. güne kadar.</p><div class="tw"><table>
    <tr><th>Ay</th><th class="n">Toplam koli</th><th class="n">Yan ürün koli</th><th class="n">E+IB litre</th><th class="n">Nokta</th></tr>
    ${G.aylik.map(r => { const p=a25(r.Ay); return `<tr><td>${AYG[r.Ay-1]}</td><td class="n">${gf(r.koli)} <div class="mut" style="font-size:11.5px">(${gf(p.koli)})</div></td><td class="n">${gf(r.yan)} <div class="mut" style="font-size:11.5px">(${gf(p.yan)})</div></td><td class="n">${gf(r.litre)} <div class="mut" style="font-size:11.5px">(${gf(p.litre)})</div></td><td class="n">${gf(r.nokta)} <div class="mut" style="font-size:11.5px">(${gf(p.nokta)})</div></td></tr>`; }).join('')}
