@@ -43,7 +43,7 @@ footer{color:var(--tx2);font-size:12px;padding:6px 16px 30px;max-width:980px;mar
 </style>
 </head>
 <body>
-<div id="giris"><form id="gf"><h1>Sinerji karne</h1><p>Bölgenin koli ve nokta karnesi. Sana verilen şifreyi yaz.</p>
+<div id="giris"><form id="gf"><h1>Sinerji karne</h1><p>Bölgenin koli ve nokta karnesi. Şifreni yaz.</p>
 <input id="sifre" type="password" autocomplete="current-password" placeholder="Şifre" autocapitalize="off" autocorrect="off" spellcheck="false">
 <label><input type="checkbox" id="hatirla" checked> Bu telefonda beni hatırla</label>
 <button id="gb" type="submit">Gir</button><div class="hata" id="hata"></div></form></div>
@@ -234,11 +234,12 @@ function goster(o){
     sec(0);
   } else start(o.v);
 }
+const norm = s => s.toLocaleLowerCase('tr').replace(/[çğıöşüâî]/g, c => ({'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u','â':'a','î':'i'}[c])).replace(/[^a-z0-9]/g,'');
 const esc = s => String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hata = document.getElementById('hata'), gb = document.getElementById('gb');
 async function dene(s, kaydet){
   gb.disabled = true; gb.textContent = 'Açılıyor…'; hata.textContent = '';
-  try { const o = await ac(s.trim().toLowerCase()); if(kaydet) try{ localStorage.setItem('snj_s', s.trim().toLowerCase()); }catch(e){}; goster(o); }
+  try { const o = await ac(norm(s)); if(kaydet) try{ localStorage.setItem('snj_s', norm(s)); }catch(e){}; goster(o); }
   catch(e){ hata.textContent = e.message === 'sifre' ? 'Şifre yanlış, tekrar dene.' : 'Açılamadı: ' + e.message; try{ localStorage.removeItem('snj_s'); }catch(_){} }
   gb.disabled = false; gb.textContent = 'Gir';
 }
