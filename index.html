@@ -103,8 +103,9 @@ function drawOzet(){
   $('#donemChips').innerHTML = V.donem.map((x,i)=>`<button class="${i===di?'on':''}" data-i="${i}">${esc(x.ad)}</button>`).join('');
   $('#donemChips').querySelectorAll('button').forEach(b => b.onclick = () => { di=+b.dataset.i; drawOzet(); });
   const t26 = d.k26['Tümü']||{koli:0,nokta:0}, t25 = d.k25['Tümü']||{koli:0,nokta:0};
-  $('#kpis').innerHTML = [['Toplam koli','koli'],['Nokta (müşteri)','nokta']].map(([l,k]) =>
-    `<div class="kpi"><div class="l">${l} · 2026</div><div class="v">${fmt(t26[k])}</div><div class="d">${dl(t26[k],t25[k])} <span class="mut">2025: ${fmt(t25[k])}</span></div></div>`).join('');
+  const s26 = d.s26||{}, s25 = d.s25||{};
+  $('#kpis').innerHTML = [['Toplam koli',t26.koli,t25.koli],['Nokta (müşteri)',t26.nokta,t25.nokta],['Erikli + Int.Brand litre',s26.litre,s25.litre],['Erikli + Int.Brand sipariş alınan nokta',s26.nokta,s25.nokta]].filter(x => x[1]!=null).map(([l,a,b]) =>
+    `<div class="kpi"><div class="l">${l} · 2026</div><div class="v">${fmt(a)}</div><div class="d">${dl(a,b)} <span class="mut">2025: ${fmt(b)}</span></div></div>`).join('');
   const gr = ['Erikli + IB','Çobanpınar','NPL','Yan Ürün'].filter(g => d.k26[g]||d.k25[g]);
   $('#grupT').innerHTML = `<tr><th>Grup</th><th class="n">Koli 2026</th><th class="n">2025</th><th class="n">Değişim</th><th class="n">Nokta 2026</th><th class="n">2025</th><th class="n">Değişim</th></tr>` +
     gr.map(g => { const a=d.k26[g]||{koli:0,nokta:0}, b=d.k25[g]||{koli:0,nokta:0};
