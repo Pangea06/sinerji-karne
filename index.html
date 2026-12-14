@@ -60,7 +60,7 @@ footer{color:var(--tx2);font-size:12px;padding:6px 16px 30px;max-width:980px;mar
 
 <header><h1 id="h1"></h1><div class="sub" id="sub"></div></header>
 <nav id="nav">
- <button data-s="ozet" class="on">Özet</button><button data-s="almayan">Almayanlar</button><button data-s="musteri">Kayıp / Yeni</button><button data-s="marka">Markalar</button>
+ <button data-s="ozet" class="on">Özet</button><button data-s="kampanya">Kampanyalar</button><button data-s="almayan">Almayanlar</button><button data-s="musteri">Kayıp / Yeni</button><button data-s="marka">Markalar</button>
 </nav>
 <main>
 <section id="ozet" class="on">
@@ -71,6 +71,7 @@ footer{color:var(--tx2);font-size:12px;padding:6px 16px 30px;max-width:980px;mar
  <div class="card"><h2>Aylık koli</h2><p class="note" id="aylikNote"></p><div class="leg"><span><i style="background:var(--s25)"></i>2025</span><span><i style="background:var(--s26)"></i>2026</span></div><div id="chKoli"></div></div>
  <div class="card"><h2>Aylık nokta (müşteri) sayısı</h2><div class="leg"><span><i style="background:var(--s25)"></i>2025</span><span><i style="background:var(--s26)"></i>2026</span></div><div id="chNokta"></div></div>
 </section>
+<section id="kampanya"><div class="card"><h2 id="kmpB">Aktif kampanyalar</h2><p class="note" id="kmpN"></p><div id="kmpL"></div></div></section>
 <section id="almayan">
  <div class="card"><h2>Son 3 ay alıp bu ay henüz almayanlar</h2><p class="note" id="almNote"></p>
  <div class="chips" id="gunChips"></div><input type="search" id="almAra" placeholder="Müşteri ara…"><div class="tw"><table id="almT"></table></div></div>
@@ -227,7 +228,16 @@ async function ac(sifre){
   const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(j.iv)}, key, b64(j.ct));
   return JSON.parse(new TextDecoder().decode(pt));
 }
+function kampanyaCiz(K){
+  if(!K) return;
+  document.getElementById('kmpB').textContent = K.baslik;
+  document.getElementById('kmpN').textContent = 'Bunların dışındaki iskonto ve fiyatlar kampanya dışıdır. Güncelleme: ' + new Date(K.guncelleme).toLocaleDateString('tr-TR');
+  document.getElementById('kmpL').innerHTML = K.liste.map(k => `<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)">
+    <div><div style="font-weight:650;font-size:16px">${esc(k.marka)}</div>${k.ek?`<div class="mut" style="font-size:13px">${esc(k.ek)}</div>`:''}</div>
+    <div style="background:#ff5c8a;color:#fff;border-radius:10px;padding:6px 10px;font-weight:650;font-size:14px;text-align:right">${esc(k.kosul)}</div></div>`).join('');
+}
 function goster(o){
+  kampanyaCiz(o.kampanya);
   document.getElementById('giris').style.display = 'none';
   document.body.classList.remove('gizli');
   const ust = document.getElementById('ust'), cik = document.getElementById('cikis');
