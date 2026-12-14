@@ -99,7 +99,7 @@ const esc = s => String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;',
 const AY = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
 const sonT = new Date(V.son); const sonStr = sonT.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
 $('#h1').textContent = `${V.bolge} — ${V.kisi}`;
-$('#sub').textContent = `Temsilci karnesi · veri ${sonStr} tarihine kadar · koli ve nokta (TL baz alınmaz)`;
+$('#sub').textContent = `${V.sadece_eib?'Sadece Erikli + Int.Brand · ':''}Temsilci karnesi · veri ${sonStr} tarihine kadar · koli ve nokta (TL baz alınmaz)`;
 document.title = `${V.bolge} karnesi`;
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x===b));
@@ -129,6 +129,7 @@ function drawOzet(){
 drawOzet();
 // ---------- Yan ürün hedefi
 (function(){
+  if(V.sadece_eib){ $('#hedefK').style.display='none'; return; } $('#hedefK').style.display='';
   const H = V.yan_hedef || 3600, ya = V.yan_aylik || [], ay = sonT.getMonth()+1;
   const bu = (ya.find(r => r.Ay===ay)||{koli:0}).koli || 0;
   const sonGun = new Date(sonT.getFullYear(), ay, 0).getDate();
@@ -269,9 +270,9 @@ function genelCiz(G){
   const yanH = r => /^Diğer/.test(r.Bolge) ? '' : `<span class="${(r.yan||0)>=tempo?'up':'down'}">%${gf((r.yan||0)/G.hedef*100)}</span>`;
   const a25 = m => G.aylik25.find(r => r.Ay===m) || {};
   document.getElementById('genel').innerHTML = `
-  <h1 style="font-size:22px;margin:4px 0 2px">Sinerji genel toplam</h1>
+  <h1 style="font-size:22px;margin:4px 0 2px">Sinerji genel toplam${G.sadece_eib?' · Erikli + Int.Brand':''}</h1>
   <div class="mut" style="font-size:13px;margin-bottom:12px">${AYG[ay-1]} 1-${s.getDate()} (${s.toLocaleDateString('tr-TR')} tarihine kadar), tüm bölgeler + kurumsal + merkez depo</div>
-  <div class="kpis">${k('Bu ay toplam koli',a.koli,b.koli)}${k('Yan ürün koli',a.yan,b.yan)}${k('Erikli + Int.Brand litre',a.litre,b.litre, `<div class="mut">${gf(a.su_koli)} koli</div>`)}${k('Sipariş alınan nokta',a.nokta,b.nokta, `<div class="mut">Erikli + IB alan: ${gf(a.su_nokta)}</div>`)}</div>
+  <div class="kpis">${k(G.sadece_eib?'Bu ay Erikli + Int.Brand koli':'Bu ay toplam koli',a.koli,b.koli)}${G.sadece_eib?'':k('Yan ürün koli',a.yan,b.yan)}${k('Erikli + Int.Brand litre',a.litre,b.litre, `<div class="mut">${gf(a.su_koli)} koli</div>`)}${k('Sipariş alınan nokta',a.nokta,b.nokta, `<div class="mut">Erikli + IB alan: ${gf(a.su_nokta)}</div>`)}</div>
   <div class="card" style="margin-top:12px"><h2>Bölgelere göre bu ay</h2><p class="note">Yan ürün % = aylık ${gf(G.hedef)} koli hedefine göre (yeşil: bugüne kadar olması gereken ${gf(tempo)} kolinin üstünde, Pazar hariç).</p><div class="tw"><table>
    <tr><th>Bölge</th><th class="n">Toplam koli</th><th class="n">Yan ürün</th><th class="n">Hedef</th><th class="n">E+IB litre</th><th class="n">Nokta</th></tr>
    ${G.bolge.map(r => `<tr><td>${bl(r.Bolge)}</td><td class="n">${gf(r.koli)}</td><td class="n">${gf(r.yan)}</td><td class="n">${yanH(r)}</td><td class="n">${gf(r.litre)}</td><td class="n">${gf(r.nokta)}</td></tr>`).join('')}
@@ -280,6 +281,9 @@ function genelCiz(G){
    <tr><th>Ay</th><th class="n">Toplam koli</th><th class="n">Yan ürün koli</th><th class="n">E+IB litre</th><th class="n">Nokta</th></tr>
    ${G.aylik.map(r => { const p=a25(r.Ay); return `<tr><td>${AYG[r.Ay-1]}</td><td class="n">${gf(r.koli)} <div class="mut" style="font-size:11.5px">(${gf(p.koli)})</div></td><td class="n">${gf(r.yan)} <div class="mut" style="font-size:11.5px">(${gf(p.yan)})</div></td><td class="n">${gf(r.litre)} <div class="mut" style="font-size:11.5px">(${gf(p.litre)})</div></td><td class="n">${gf(r.nokta)} <div class="mut" style="font-size:11.5px">(${gf(p.nokta)})</div></td></tr>`; }).join('')}
   </table></div></div>`;
+  if(G.sadece_eib){ const ts = document.querySelectorAll('#genel table');
+    const sil = (tb, idx) => [...tb.rows].forEach(r => idx.slice().sort((x,y)=>y-x).forEach(i => r.cells[i] && r.cells[i].remove()));
+    sil(ts[0],[2,3]); sil(ts[1],[2]); document.querySelector('#genel .card .note').textContent = 'Sadece Erikli + Int.Brand.'; }
   scrollTo(0,0);
 }
 const norm = s => s.toLocaleLowerCase('tr').replace(/[çğıöşüâî]/g, c => ({'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u','â':'a','î':'i'}[c])).replace(/[^a-z0-9]/g,'');
