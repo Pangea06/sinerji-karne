@@ -287,8 +287,67 @@ function duyuruGoster(D){
   el.style.display = 'flex';
   document.getElementById('popT').onclick = () => { el.style.display = 'none'; try{ localStorage.setItem(anahtar, '1'); }catch(e){} };
 }
+// ---------- Yönetici ekranından eklenen duyurular (duyuru.json, ortak anahtarla şifreli)
+const REPO = 'Pangea06/sinerji-karne';
+async function dkKey(dk){ return crypto.subtle.importKey('raw', b64(dk), 'AES-GCM', false, ['encrypt','decrypt']); }
+async function duyuruOku(dk){
+  try{ const r = await fetch('duyuru.json', {cache:'no-store'}); if(!r.ok) return [];
+    const j = await r.json(); const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(j.iv)}, await dkKey(dk), b64(j.ct));
+    return JSON.parse(new TextDecoder().decode(pt)); } catch(e){ return []; }
+}
+async function duyuruYaz(dk, liste, token){
+  const iv = crypto.getRandomValues(new Uint8Array(12)), tob = u => btoa(String.fromCharCode(...new Uint8Array(u)));
+  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, await dkKey(dk), new TextEncoder().encode(JSON.stringify(liste)));
+  const govde = btoa(JSON.stringify({iv: tob(iv), ct: tob(ct)}));
+  const h = {Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json'};
+  const g = await fetch(`https://api.github.com/repos/${REPO}/contents/duyuru.json`, {headers: h, cache: 'no-store'});
+  const sha = g.ok ? (await g.json()).sha : undefined;
+  if(!g.ok && g.status !== 404) throw new Error(g.status === 401 ? 'Anahtar (token) geçersiz' : 'GitHub hatası ' + g.status);
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/duyuru.json`, {method:'PUT', headers: h,
+    body: JSON.stringify({message: 'Duyuru güncellendi', content: govde, sha})});
+  if(!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'Anahtarın yazma izni yok' : 'GitHub hatası ' + r.status);
+}
+const BOLGE_AD = {acibadem:'Acıbadem', atasehir:'Ataşehir', beykoz:'Beykoz', beylerbeyi:'Beylerbeyi', cekmekoy:'Çekmeköy', dudullu:'Dudullu', seyma:'Şeyma OOH', toptan:'Toptan', umraniye:'Ümraniye', uskudar:'Üsküdar'};
+const gunStr = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+async function duyuruEditor(o){
+  const el = document.getElementById('dyEd'); if(!el) return;
+  let liste = await duyuruOku(o.dk), tok = ''; try{ tok = localStorage.getItem('snj_gh') || ''; }catch(e){}
+  const bugun = gunStr(new Date()), uc = gunStr(new Date(Date.now() + 2*864e5));
+  const ciz = (mesaj='') => {
+    el.innerHTML = `<h2>Duyuru (pop-up) ekle</h2><p class="note">Seçtiğin bölgeler karneyi açınca ekranda kutu olarak görür. Her gün ilk açılışta bir kez çıkar, bitiş gününden sonra kalkar. Yayınlayınca 1-2 dakikada görünür.</p>
+     ${tok ? '' : `<div style="background:var(--chip);padding:10px;border-radius:10px;margin-bottom:10px;font-size:14px">İlk seferde GitHub anahtarını yapıştır (bu bilgisayarda/telefonda saklanır):<input id="dyTok" type="password" placeholder="github_pat_..." style="width:100%;margin-top:6px;padding:10px;font-size:15px;border-radius:8px;border:1px solid var(--line)"></div>`}
+     <input id="dyB" placeholder="Başlık (örn. Sarıyer fiyat geçişi)" style="width:100%;padding:10px;font-size:16px;border-radius:8px;border:1px solid var(--line);margin-bottom:8px;background:var(--card);color:var(--tx)">
+     <textarea id="dyM" rows="4" placeholder="Duyuru metni. Her satır ayrı madde olur." style="width:100%;padding:10px;font-size:16px;border-radius:8px;border:1px solid var(--line);margin-bottom:8px;background:var(--card);color:var(--tx);font-family:inherit"></textarea>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:14px"><label>Başlangıç <input id="dyS" type="date" value="${bugun}" style="font-size:16px;padding:6px"></label><label>Bitiş <input id="dyE" type="date" value="${uc}" style="font-size:16px;padding:6px"></label></div>
+     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;font-size:14px"><label style="background:var(--chip);padding:6px 10px;border-radius:14px"><input type="checkbox" id="dyH" checked> Hepsi</label>${Object.entries(BOLGE_AD).map(([k,a]) => `<label style="background:var(--chip);padding:6px 10px;border-radius:14px"><input type="checkbox" class="dyBo" value="${k}"> ${a}</label>`).join('')}</div>
+     <button id="dyY" type="button" style="width:100%;font-size:17px;padding:13px;border-radius:12px;border:0;background:#ff5c8a;color:#fff;font-weight:650;cursor:pointer">Yayınla</button>
+     <div id="dyMsj" style="margin-top:8px;font-size:14px">${esc(mesaj)}</div>
+     ${liste.length ? `<h3 style="font-size:15px;margin:16px 0 6px">Eklenen duyurular</h3>` + liste.map((d,i) => `<div style="border-top:1px solid var(--line);padding:8px 0;display:flex;gap:10px;justify-content:space-between;align-items:center"><div><b>${esc(d.baslik)}</b><div class="mut" style="font-size:12.5px">${esc(d.baslangic)} → ${esc(d.bitis)} · ${d.bolgeler.includes('hepsi')?'Hepsi':d.bolgeler.map(k=>esc(BOLGE_AD[k]||k)).join(', ')}${d.bitis<bugun?' · süresi bitti':''}</div></div><button type="button" data-i="${i}" class="dySil" style="border:0;background:var(--chip);color:var(--down);padding:8px 12px;border-radius:10px;cursor:pointer">Sil</button></div>`).join('') : ''}`;
+    const msj = m => document.getElementById('dyMsj').textContent = m;
+    const kaydet = async yeni => {
+      const ti = document.getElementById('dyTok'); if(ti && ti.value.trim()){ tok = ti.value.trim(); }
+      if(!tok){ msj('Önce GitHub anahtarını yapıştır.'); return false; }
+      msj('Yayınlanıyor…');
+      try{ await duyuruYaz(o.dk, yeni, tok); try{ localStorage.setItem('snj_gh', tok); }catch(e){} liste = yeni; return true; }
+      catch(e){ msj('Olmadı: ' + e.message); if(/Anahtar/.test(e.message)){ tok=''; try{ localStorage.removeItem('snj_gh'); }catch(_){} } return false; }
+    };
+    document.getElementById('dyY').onclick = async () => {
+      const b = document.getElementById('dyB').value.trim(), m = document.getElementById('dyM').value.split('\n').map(x=>x.trim()).filter(Boolean);
+      const s = document.getElementById('dyS').value, e = document.getElementById('dyE').value;
+      const bo = document.getElementById('dyH').checked ? ['hepsi'] : [...document.querySelectorAll('.dyBo:checked')].map(x=>x.value);
+      if(!b || !m.length){ msj('Başlık ve metin yaz.'); return; } if(!s || !e || e < s){ msj('Tarihleri kontrol et.'); return; } if(!bo.length){ msj('En az bir bölge seç.'); return; }
+      const yeni = [...liste.filter(d => d.bitis >= bugun), {id: Date.now(), baslik: b, metin: m, baslangic: s, bitis: e, bolgeler: bo}];
+      if(await kaydet(yeni)) ciz('Yayınlandı. 1-2 dakika içinde temsilcilerde görünür.');
+    };
+    el.querySelectorAll('.dySil').forEach(x => x.onclick = async () => { const yeni = liste.filter((_,i) => i !== +x.dataset.i); if(await kaydet(yeni)) ciz('Silindi.'); });
+  };
+  ciz();
+}
 function goster(o){
-  kampanyaCiz(o.kampanya); duyuruGoster(o.duyuru);
+  kampanyaCiz(o.kampanya);
+  duyuruOku(o.dk).then(L => { const kod = o.tur==='tek' ? o.v.kod : null;
+    const ben = L.filter(d => d.bolgeler.includes('hepsi') || (kod && d.bolgeler.includes(kod)) || o.yonetici);
+    duyuruGoster([...(o.duyuru||[]), ...ben]); });
   document.getElementById('giris').style.display = 'none';
   document.body.classList.remove('gizli');
   const ust = document.getElementById('ust'), cik = document.getElementById('cikis');
@@ -304,7 +363,7 @@ function goster(o){
     const bs = [...ust.querySelectorAll('button')];
     const secG = () => { bs.forEach((b,j) => b.classList.toggle('on', j===0)); document.body.classList.add('genelmod'); ust.after(cik); genelCiz(G, L); };
     bs.forEach((b,i) => b.onclick = () => { if(G && i===0) return secG(); document.body.classList.remove('genelmod'); document.querySelector('header').appendChild(cik); sec(G?i-1:i); bs.forEach((x,j)=>x.classList.toggle('on', j===i)); });
-    if(G){ start(L[0]); secG(); } else sec(0);
+    if(G){ if(o.yonetici){ G.yonetici = true; G.o = o; } start(L[0]); secG(); } else sec(0);
   } else start(o.v);
 }
 
@@ -345,6 +404,7 @@ function genelCiz(G, L){
     const gb = document.getElementById('gBolge'), ga = document.getElementById('gAylik');
     if(G.marka_filtre){ sil(gb,[2,3,4]); sil(ga,[2,3]); } else { sil(gb,[2,3]); sil(ga,[2]); }
     gb.closest('.card').querySelector('.note').textContent = 'Sadece ' + (G.filtre_ad||'Erikli + Int.Brand') + '.'; }
+  if(G.yonetici){ const c = document.createElement('div'); c.className = 'card'; c.id = 'dyEd'; document.getElementById('genel').append(c); duyuruEditor(G.o); }
   scrollTo(0,0);
 }
 const norm = s => s.toLocaleLowerCase('tr').replace(/[çğıöşüâî]/g, c => ({'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u','â':'a','î':'i'}[c])).replace(/[^a-z0-9]/g,'');
