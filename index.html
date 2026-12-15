@@ -70,6 +70,7 @@ footer{color:var(--tx2);font-size:12px;padding:6px 16px 30px;max-width:980px;mar
  <div class="card" id="hedefK" style="margin-top:12px"></div>
  <div class="card" id="primK"></div>
  <div class="card" style="margin-top:12px"><h2>Ürün grubuna göre</h2><p class="note">Bu yıl / geçen yıl aynı dönem. Yan ürün altında markalar (ürün ek grup) ayrı ayrı. Nokta = en az 1 koli alan müşteri.</p><div class="tw"><table id="grupT"></table></div></div>
+ <div class="card"><h2 id="mAyB">Bu ay markalara göre</h2><p class="note">Her ürün ek grubunun bu ayki kolisi ve alan nokta sayısı, geçen yıl aynı günlerle.</p><div class="tw"><table id="mAyT"></table></div></div>
  <div class="card"><h2>Aylık koli</h2><p class="note" id="aylikNote"></p><div class="leg"><span><i style="background:var(--s25)"></i>2025</span><span><i style="background:var(--s26)"></i>2026</span></div><div id="chKoli"></div></div>
  <div class="card"><h2>Aylık nokta (müşteri) sayısı</h2><div class="leg"><span><i style="background:var(--s25)"></i>2025</span><span><i style="background:var(--s26)"></i>2026</span></div><div id="chNokta"></div></div>
 </section>
@@ -129,6 +130,10 @@ function drawOzet(){
       return h; }).join('');
 }
 drawOzet();
+// ---------- Bu ay markalar
+if(V.marka_ay){ $('#mAyB').textContent = `Bu ay markalara göre (${AY[sonT.getMonth()]} 1-${sonT.getDate()})`;
+  $('#mAyT').innerHTML = `<tr><th>Marka</th><th class="n">Koli</th><th class="n">Geçen yıl</th><th class="n">Değişim</th><th class="n">Nokta</th><th class="n">Geçen yıl</th></tr>` +
+    V.marka_ay.map(r => `<tr><td>${esc(r.Marka)}${r.Grup&&r.Grup!=='Yan Ürün'?`<span class="tag">${esc(r.Grup)}</span>`:''}</td><td class="n"><b>${fmt(r.k26)}</b></td><td class="n mut">${fmt(r.k25)}</td><td class="n">${dl(r.k26||0,r.k25||0)}</td><td class="n">${fmt(r.n26)}</td><td class="n mut">${fmt(r.n25)}</td></tr>`).join(''); }
 // ---------- Prim
 (function(){
   const el = $('#primK'); if(!V.prim){ el.style.display='none'; return; } el.style.display='';
@@ -308,6 +313,9 @@ function genelCiz(G, L){
    <tr><th>Bölge</th><th class="n">Toplam koli</th><th class="n">Yan ürün</th><th class="n">Hedef</th><th class="n">E+IB litre</th><th class="n">Nokta</th></tr>
    ${G.bolge.map(r => `<tr><td>${bl(r.Bolge)}</td><td class="n">${gf(r.koli)}</td><td class="n">${gf(r.yan)}</td><td class="n">${yanH(r)}</td><td class="n">${gf(r.litre)}</td><td class="n">${gf(r.nokta)}</td></tr>`).join('')}
    <tr><td><b>Toplam</b></td><td class="n"><b>${gf(a.koli)}</b></td><td class="n"><b>${gf(a.yan)}</b></td><td></td><td class="n"><b>${gf(a.litre)}</b></td><td class="n"><b>${gf(a.nokta)}</b></td></tr></table></div></div>
+  ${G.marka_ay?`<div class="card"><h2>Bu ay markalara göre</h2><p class="note">Tüm şirket, her ürün ek grubunun ${AYG[ay-1]} 1-${s.getDate()} kolisi ve noktası, geçen yıl aynı günlerle.</p><div class="tw"><table>
+   <tr><th>Marka</th><th class="n">Koli</th><th class="n">Geçen yıl</th><th class="n">Nokta</th><th class="n">Geçen yıl</th></tr>
+   ${G.marka_ay.map(r => `<tr><td>${esc(r.Marka)}</td><td class="n"><b>${gf(r.k26)}</b> ${gd(r.k26||0,r.k25||0)}</td><td class="n mut">${gf(r.k25)}</td><td class="n">${gf(r.n26)}</td><td class="n mut">${gf(r.n25)}</td></tr>`).join('')}</table></div></div>`:''}
   <div class="card"><h2>Tahmini ay sonu kapanış</h2><p class="note">${top} iş gününün (Pazar hariç) ${gec}'i geçti; bugüne kadarki tempo ay sonuna taşındı. Parantez içi 2025 ${AYG[ay-1]} tam ay.</p>
    <div class="kpis">${[['Toplam koli','koli'],['Yan ürün koli','yan'],['Erikli + IB litre','litre']].filter(x => !(G.sadece_eib && x[1]==='yan')).map(([l,f]) => `<div class="kpi"><div class="l">${l}</div><div class="v" style="color:var(--s26)">${gf(a[f]*top/gec)}</div><div class="d mut">(${gf((G.aylik25.find(r=>r.Ay===ay)||{})[f])})</div></div>`).join('')}</div></div>
   ${L.some(v => v.prim) ? `<div class="card"><h2>Prim (KDV dahil ciro)</h2><p class="note">Bu ay şu ana kadar, tahmini ay sonu ve geçen ay. Şeyma OOH primsiz.</p><div class="tw"><table>
