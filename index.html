@@ -345,7 +345,7 @@ async function duyuruEditor(o){
 }
 function goster(o){
   kampanyaCiz(o.kampanya);
-  duyuruOku(o.dk).then(L => { const kod = o.tur==='tek' ? o.v.kod : null;
+  if(o.dk) duyuruOku(o.dk).then(L => { const kod = o.tur==='tek' ? o.v.kod : null;
     const ben = L.filter(d => d.bolgeler.includes('hepsi') || (kod && d.bolgeler.includes(kod)) || o.yonetici);
     duyuruGoster([...(o.duyuru||[]), ...ben]); });
   document.getElementById('giris').style.display = 'none';
