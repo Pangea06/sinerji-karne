@@ -61,7 +61,7 @@ footer{color:var(--tx2);font-size:12px;padding:6px 16px 30px;max-width:980px;mar
 
 <header><h1 id="h1"></h1><div class="sub" id="sub"></div></header>
 <nav id="nav">
- <button data-s="ozet" class="on">Özet</button><button data-s="kampanya">Kampanyalar</button><button data-s="almayan">Almayanlar</button><button data-s="musteri">Kayıp / Yeni</button><button data-s="marka">Markalar</button>
+ <button data-s="ozet" class="on">Özet</button><button data-s="kampanya">Kampanyalar</button><button data-s="riskli" style="display:none">Riskli cari</button><button data-s="almayan">Almayanlar</button><button data-s="musteri">Kayıp / Yeni</button><button data-s="marka">Markalar</button>
 </nav>
 <main>
 <section id="ozet" class="on">
@@ -74,6 +74,7 @@ footer{color:var(--tx2);font-size:12px;padding:6px 16px 30px;max-width:980px;mar
  <div class="card"><h2>Aylık koli</h2><p class="note" id="aylikNote"></p><div class="leg"><span><i style="background:var(--s25)"></i>2025</span><span><i style="background:var(--s26)"></i>2026</span></div><div id="chKoli"></div></div>
  <div class="card"><h2>Aylık nokta (müşteri) sayısı</h2><div class="leg"><span><i style="background:var(--s25)"></i>2025</span><span><i style="background:var(--s26)"></i>2026</span></div><div id="chNokta"></div></div>
 </section>
+<section id="riskli"><div class="card"><h2>Riskli cariler (vadesi geçmiş)</h2><p class="note" id="rskN"></p><div class="kpis" id="rskK" style="margin-bottom:12px"></div><input type="search" id="rskAra" placeholder="Cari ara…"><div class="tw"><table id="rskT"></table></div></div></section>
 <section id="kampanya"><div class="card"><h2 id="kmpB">Aktif kampanyalar</h2><p class="note" id="kmpN"></p><div id="kmpL"></div></div></section>
 <section id="almayan">
  <div class="card"><h2>Son 3 ay alıp bu ay henüz almayanlar</h2><p class="note" id="almNote"></p>
@@ -134,6 +135,19 @@ drawOzet();
 if(V.marka_ay){ $('#mAyB').textContent = `Bu ay markalara göre (${AY[sonT.getMonth()]} 1-${sonT.getDate()})`;
   $('#mAyT').innerHTML = `<tr><th>Marka</th><th class="n">Koli</th><th class="n">Geçen yıl</th><th class="n">Değişim</th><th class="n">Nokta</th><th class="n">Geçen yıl</th></tr>` +
     V.marka_ay.map(r => `<tr><td>${esc(r.Marka)}${r.Grup&&r.Grup!=='Yan Ürün'?`<span class="tag">${esc(r.Grup)}</span>`:''}</td><td class="n"><b>${fmt(r.k26)}</b></td><td class="n mut">${fmt(r.k25)}</td><td class="n">${dl(r.k26||0,r.k25||0)}</td><td class="n">${fmt(r.n26)}</td><td class="n mut">${fmt(r.n25)}</td></tr>`).join(''); }
+// ---------- Riskli cari (sadece site; yaşlandırma 31+ gün)
+(function(){
+  const sec = document.getElementById('riskli'), btn = document.querySelector('nav button[data-s=riskli]'); if(!sec) return;
+  const L = V.riskli; if(btn) btn.style.display = L ? '' : 'none'; if(!L) return;
+  const top = k => L.reduce((a,r) => a + (r[k]||0), 0);
+  $('#rskN').textContent = `${V.riskli_tarih} yaşlandırmasına göre (KDV dahil, 30 gün vade). Vadesi geçmiş (31+ gün) bakiyesi olan carilerin; ziyarette tahsilatı hatırla. 61 gün üstü kırmızı.`;
+  $('#rskK').innerHTML = [['Riskli cari', fmt(L.length)], ['Vadesi geçmiş', fmt(top('vg'))+' ₺'], ['90 gün üstü', fmt(top('g90'))+' ₺']].map(([l,v]) => `<div class="kpi"><div class="l">${l}</div><div class="v" style="color:var(--down)">${v}</div></div>`).join('');
+  const ciz = q => { const f = q ? L.filter(r => r.ad.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')) || String(r.kod).includes(q)) : L;
+    $('#rskT').innerHTML = `<tr><th>Cari</th><th class="n">Vadesi geçmiş</th><th class="n">31-60</th><th class="n">61-90</th><th class="n">90+</th><th class="n">Toplam açık</th><th class="n">En eski</th><th>Son tahsilat</th></tr>` +
+      f.map(r => { const kir = (r.g61||0)+(r.g90||0) > 0; return `<tr style="${kir?'background:color-mix(in srgb, var(--down) 12%, transparent)':''}"><td>${kir?'<b style="color:var(--down)">● </b>':''}${esc(r.ad)}<div class="mut" style="font-size:11.5px">${esc(r.kod)}${r.son_satis?' · son satış '+esc(r.son_satis):''}</div></td>
+        <td class="n"><b style="color:var(--down)">${fmt(r.vg)} ₺</b></td><td class="n">${fmt(r.g31)}</td><td class="n">${fmt(r.g61)}</td><td class="n">${fmt(r.g90)}</td><td class="n mut">${fmt(r.acik)}</td><td class="n">${fmt(r.gun)} gün</td><td>${esc(r.son_tahsilat||'–')}</td></tr>`; }).join(''); };
+  ciz(''); $('#rskAra').oninput = e => ciz(e.target.value.trim());
+})();
 // ---------- Prim
 (function(){
   const el = $('#primK'); if(!V.prim){ el.style.display='none'; return; } el.style.display='';
