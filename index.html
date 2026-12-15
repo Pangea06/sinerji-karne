@@ -102,7 +102,7 @@ const esc = s => String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;',
 const AY = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
 const sonT = new Date(V.son); const sonStr = sonT.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
 $('#h1').textContent = `${V.bolge} — ${V.kisi}`;
-$('#sub').textContent = `${V.sadece_eib?'Sadece Erikli + Int.Brand · ':''}Temsilci karnesi · veri ${sonStr} tarihine kadar · koli ve nokta (TL baz alınmaz)`;
+$('#sub').textContent = `${V.sadece_eib?'Sadece '+(V.filtre_ad||'Erikli + Int.Brand')+' · ':''}Temsilci karnesi · veri ${sonStr} tarihine kadar · koli ve nokta (TL baz alınmaz)`;
 document.title = `${V.bolge} karnesi`;
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x===b));
@@ -117,7 +117,7 @@ function drawOzet(){
   $('#donemChips').querySelectorAll('button').forEach(b => b.onclick = () => { di=+b.dataset.i; drawOzet(); });
   const t26 = d.k26['Tümü']||{koli:0,nokta:0}, t25 = d.k25['Tümü']||{koli:0,nokta:0};
   const s26 = d.s26||{}, s25 = d.s25||{};
-  $('#kpis').innerHTML = [['Toplam koli',t26.koli,t25.koli],['Nokta (müşteri)',t26.nokta,t25.nokta],['Erikli + Int.Brand litre',s26.litre,s25.litre],['Erikli + Int.Brand sipariş alınan nokta',s26.nokta,s25.nokta]].filter(x => x[1]!=null).map(([l,a,b]) =>
+  $('#kpis').innerHTML = [['Toplam koli',t26.koli,t25.koli],['Nokta (müşteri)',t26.nokta,t25.nokta],['Erikli + Int.Brand litre',s26.litre,s25.litre],['Erikli + Int.Brand sipariş alınan nokta',s26.nokta,s25.nokta]].filter((x,i) => x[1]!=null && !(V.marka_filtre && i>=2)).map(([l,a,b]) =>
     `<div class="kpi"><div class="l">${l} · 2026</div><div class="v">${fmt(a)}</div><div class="d">${dl(a,b)} <span class="mut">2025: ${fmt(b)}</span></div></div>`).join('');
   const gr = ['Erikli + IB','Çobanpınar','NPL','Yan Ürün'].filter(g => d.k26[g]||d.k25[g]);
   $('#grupT').innerHTML = `<tr><th>Grup</th><th class="n">Koli 2026</th><th class="n">2025</th><th class="n">Değişim</th><th class="n">Nokta 2026</th><th class="n">2025</th><th class="n">Değişim</th></tr>` +
@@ -306,10 +306,10 @@ function genelCiz(G, L){
   const yanH = r => /^Diğer/.test(r.Bolge) ? '' : `<span class="${(r.yan||0)>=tempo?'up':'down'}">%${gf((r.yan||0)/G.hedef*100)}</span>`;
   const a25 = m => G.aylik25.find(r => r.Ay===m) || {};
   document.getElementById('genel').innerHTML = `
-  <h1 style="font-size:22px;margin:4px 0 2px">Sinerji genel toplam${G.sadece_eib?' · Erikli + Int.Brand':''}</h1>
+  <h1 style="font-size:22px;margin:4px 0 2px">Sinerji genel toplam${G.sadece_eib?' · '+esc(G.filtre_ad||'Erikli + Int.Brand'):''}</h1>
   <div class="mut" style="font-size:13px;margin-bottom:12px">${AYG[ay-1]} 1-${s.getDate()} (${s.toLocaleDateString('tr-TR')} tarihine kadar), tüm bölgeler + kurumsal + merkez depo</div>
-  <div class="kpis">${k(G.sadece_eib?'Bu ay Erikli + Int.Brand koli':'Bu ay toplam koli',a.koli,b.koli)}${G.sadece_eib?'':k('Yan ürün koli',a.yan,b.yan)}${k('Erikli + Int.Brand litre',a.litre,b.litre, `<div class="mut">${gf(a.su_koli)} koli</div>`)}${k('Sipariş alınan nokta',a.nokta,b.nokta, `<div class="mut">Erikli + IB alan: ${gf(a.su_nokta)}</div>`)}</div>
-  <div class="card" style="margin-top:12px"><h2>Bölgelere göre bu ay</h2><p class="note">Yan ürün % = aylık ${gf(G.hedef)} koli hedefine göre (yeşil: bugüne kadar olması gereken ${gf(tempo)} kolinin üstünde, Pazar hariç).</p><div class="tw"><table>
+  <div class="kpis">${k(G.sadece_eib?'Bu ay '+esc(G.filtre_ad||'Erikli + Int.Brand')+' koli':'Bu ay toplam koli',a.koli,b.koli)}${G.sadece_eib?'':k('Yan ürün koli',a.yan,b.yan)}${G.marka_filtre?'':k('Erikli + Int.Brand litre',a.litre,b.litre, `<div class="mut">${gf(a.su_koli)} koli</div>`)}${k('Sipariş alınan nokta',a.nokta,b.nokta, G.marka_filtre?'':`<div class="mut">Erikli + IB alan: ${gf(a.su_nokta)}</div>`)}</div>
+  <div class="card" style="margin-top:12px"><h2>Bölgelere göre bu ay</h2><p class="note">Yan ürün % = aylık ${gf(G.hedef)} koli hedefine göre (yeşil: bugüne kadar olması gereken ${gf(tempo)} kolinin üstünde, Pazar hariç).</p><div class="tw"><table id="gBolge">
    <tr><th>Bölge</th><th class="n">Toplam koli</th><th class="n">Yan ürün</th><th class="n">Hedef</th><th class="n">E+IB litre</th><th class="n">Nokta</th></tr>
    ${G.bolge.map(r => `<tr><td>${bl(r.Bolge)}</td><td class="n">${gf(r.koli)}</td><td class="n">${gf(r.yan)}</td><td class="n">${yanH(r)}</td><td class="n">${gf(r.litre)}</td><td class="n">${gf(r.nokta)}</td></tr>`).join('')}
    <tr><td><b>Toplam</b></td><td class="n"><b>${gf(a.koli)}</b></td><td class="n"><b>${gf(a.yan)}</b></td><td></td><td class="n"><b>${gf(a.litre)}</b></td><td class="n"><b>${gf(a.nokta)}</b></td></tr></table></div></div>
@@ -317,18 +317,20 @@ function genelCiz(G, L){
    <tr><th>Marka</th><th class="n">Koli</th><th class="n">Geçen yıl</th><th class="n">Nokta</th><th class="n">Geçen yıl</th></tr>
    ${G.marka_ay.map(r => `<tr><td>${esc(r.Marka)}</td><td class="n"><b>${gf(r.k26)}</b> ${gd(r.k26||0,r.k25||0)}</td><td class="n mut">${gf(r.k25)}</td><td class="n">${gf(r.n26)}</td><td class="n mut">${gf(r.n25)}</td></tr>`).join('')}</table></div></div>`:''}
   <div class="card"><h2>Tahmini ay sonu kapanış</h2><p class="note">${top} iş gününün (Pazar hariç) ${gec}'i geçti; bugüne kadarki tempo ay sonuna taşındı. Parantez içi 2025 ${AYG[ay-1]} tam ay.</p>
-   <div class="kpis">${[['Toplam koli','koli'],['Yan ürün koli','yan'],['Erikli + IB litre','litre']].filter(x => !(G.sadece_eib && x[1]==='yan')).map(([l,f]) => `<div class="kpi"><div class="l">${l}</div><div class="v" style="color:var(--s26)">${gf(a[f]*top/gec)}</div><div class="d mut">(${gf((G.aylik25.find(r=>r.Ay===ay)||{})[f])})</div></div>`).join('')}</div></div>
+   <div class="kpis">${[['Toplam koli','koli'],['Yan ürün koli','yan'],['Erikli + IB litre','litre']].filter(x => !(G.sadece_eib && x[1]==='yan') && !(G.marka_filtre && x[1]==='litre')).map(([l,f]) => `<div class="kpi"><div class="l">${l}</div><div class="v" style="color:var(--s26)">${gf(a[f]*top/gec)}</div><div class="d mut">(${gf((G.aylik25.find(r=>r.Ay===ay)||{})[f])})</div></div>`).join('')}</div></div>
   ${L.some(v => v.prim) ? `<div class="card"><h2>Prim (KDV dahil ciro)</h2><p class="note">Bu ay şu ana kadar, tahmini ay sonu ve geçen ay. Şeyma OOH primsiz.</p><div class="tw"><table>
    <tr><th>Bölge</th><th class="n">Ciro</th><th class="n">Prim şimdi</th><th class="n">Tahmini prim</th><th class="n">Geçen ay prim</th></tr>
    ${L.filter(v => v.prim).map(v => { const [b,g] = v.prim; return `<tr><td>${esc(v.bolge)}<div class="mut" style="font-size:11.5px">${esc(v.kisi)}${b.toptan?'':' · yan %'+gf(b.simdi.yan_oran*100,1)}</div></td><td class="n">${gf(b.simdi.ciro)} ₺</td><td class="n"><b>${gf(b.simdi.prim)} ₺</b></td><td class="n" style="color:var(--s26)">${gf((b.tahmin||b.simdi).prim)} ₺</td><td class="n mut">${g?gf(g.simdi.prim)+' ₺':'–'}</td></tr>`; }).join('')}
    <tr><td><b>Toplam</b></td><td class="n"><b>${gf(L.filter(v=>v.prim).reduce((x,v)=>x+v.prim[0].simdi.ciro,0))} ₺</b></td><td class="n"><b>${gf(L.filter(v=>v.prim).reduce((x,v)=>x+v.prim[0].simdi.prim,0))} ₺</b></td><td class="n"><b>${gf(L.filter(v=>v.prim).reduce((x,v)=>x+(v.prim[0].tahmin||v.prim[0].simdi).prim,0))} ₺</b></td><td class="n"><b>${gf(L.filter(v=>v.prim&&v.prim[1]).reduce((x,v)=>x+v.prim[1].simdi.prim,0))} ₺</b></td></tr></table></div></div>` : ''}
-  <div class="card"><h2>2026 aylara göre</h2><p class="note">Parantez içi 2025 aynı ay. ${AYG[ay-1]} ayı ${s.getDate()}. güne kadar.</p><div class="tw"><table>
+  <div class="card"><h2>2026 aylara göre</h2><p class="note">Parantez içi 2025 aynı ay. ${AYG[ay-1]} ayı ${s.getDate()}. güne kadar.</p><div class="tw"><table id="gAylik">
    <tr><th>Ay</th><th class="n">Toplam koli</th><th class="n">Yan ürün koli</th><th class="n">E+IB litre</th><th class="n">Nokta</th></tr>
    ${G.aylik.map(r => { const p=a25(r.Ay); return `<tr><td>${AYG[r.Ay-1]}</td><td class="n">${gf(r.koli)} <div class="mut" style="font-size:11.5px">(${gf(p.koli)})</div></td><td class="n">${gf(r.yan)} <div class="mut" style="font-size:11.5px">(${gf(p.yan)})</div></td><td class="n">${gf(r.litre)} <div class="mut" style="font-size:11.5px">(${gf(p.litre)})</div></td><td class="n">${gf(r.nokta)} <div class="mut" style="font-size:11.5px">(${gf(p.nokta)})</div></td></tr>`; }).join('')}
   </table></div></div>`;
   if(G.sadece_eib){ const ts = document.querySelectorAll('#genel table');
     const sil = (tb, idx) => [...tb.rows].forEach(r => idx.slice().sort((x,y)=>y-x).forEach(i => r.cells[i] && r.cells[i].remove()));
-    sil(ts[0],[2,3]); sil(ts[1],[2]); document.querySelector('#genel .card .note').textContent = 'Sadece Erikli + Int.Brand.'; }
+    const gb = document.getElementById('gBolge'), ga = document.getElementById('gAylik');
+    if(G.marka_filtre){ sil(gb,[2,3,4]); sil(ga,[2,3]); } else { sil(gb,[2,3]); sil(ga,[2]); }
+    gb.closest('.card').querySelector('.note').textContent = 'Sadece ' + (G.filtre_ad||'Erikli + Int.Brand') + '.'; }
   scrollTo(0,0);
 }
 const norm = s => s.toLocaleLowerCase('tr').replace(/[çğıöşüâî]/g, c => ({'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u','â':'a','î':'i'}[c])).replace(/[^a-z0-9]/g,'');
