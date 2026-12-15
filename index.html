@@ -39,6 +39,7 @@ svg text{fill:var(--tx2);font-size:12.5px}.tip{position:fixed;pointer-events:non
 .big{font-size:22px;font-weight:650}
 footer{color:var(--tx2);font-size:12px;padding:6px 16px 30px;max-width:980px;margin:0 auto}
 
+#pop{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px}#pop .k{background:var(--card);color:var(--tx);border-radius:16px;max-width:380px;width:100%;padding:20px;border-top:6px solid #ff5c8a}#pop h2{margin:0 0 10px;font-size:20px}#pop li{margin:8px 0;font-size:16px}#pop ul{padding-left:20px;margin:0 0 16px}#pop button{width:100%;font-size:17px;padding:13px;border-radius:12px;border:0;background:#0a2540;color:#fff;font-weight:650;cursor:pointer}
 #giris{position:fixed;inset:0;z-index:50;background:#0a2540;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px}
 #giris form{width:100%;max-width:360px}#giris h1{font-size:30px;line-height:1.1;margin:0 0 6px;color:#fff}#giris p{color:#8fd3ff;margin:0 0 22px}
 #giris input{width:100%;font-size:18px;padding:14px;border-radius:12px;border:0;margin-bottom:12px;letter-spacing:1px}
@@ -56,7 +57,7 @@ footer{color:var(--tx2);font-size:12px;padding:6px 16px 30px;max-width:980px;mar
 <input id="sifre" type="password" autocomplete="current-password" placeholder="Şifre" autocapitalize="off" autocorrect="off" spellcheck="false">
 <label><input type="checkbox" id="hatirla" checked> Bu telefonda beni hatırla</label>
 <button id="gb" type="submit">Gir</button><div class="hata" id="hata"></div></form></div>
-<div id="ust"></div><div id="genel"></div><button id="cikis" type="button" style="display:none">Çıkış</button>
+<div id="pop"></div><div id="ust"></div><div id="genel"></div><button id="cikis" type="button" style="display:none">Çıkış</button>
 
 <header><h1 id="h1"></h1><div class="sub" id="sub"></div></header>
 <nav id="nav">
@@ -256,8 +257,19 @@ function kampanyaCiz(K){
     <div><div style="font-weight:650;font-size:16px">${esc(k.marka)}</div>${k.ek?`<div class="mut" style="font-size:13px">${esc(k.ek)}</div>`:''}</div>
     <div style="background:#ff5c8a;color:#fff;border-radius:10px;padding:6px 10px;font-weight:650;font-size:14px;text-align:right">${esc(k.kosul)}</div></div>`).join('');
 }
+function duyuruGoster(D){
+  if(!D || !D.length) return;
+  const n = new Date(), bugun = `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
+  const ak = D.filter(d => d.baslangic <= bugun && bugun <= d.bitis); if(!ak.length) return;
+  const anahtar = 'snj_duyuru_' + bugun + '_' + ak.map(d => d.baslik).join('|');
+  try{ if(localStorage.getItem(anahtar)) return; }catch(e){}
+  const el = document.getElementById('pop');
+  el.innerHTML = `<div class="k">${ak.map(d => `<h2>${esc(d.baslik)}</h2><ul>${d.metin.map(m => `<li>${esc(m)}</li>`).join('')}</ul>`).join('')}<button type="button" id="popT">Tamam, okudum</button></div>`;
+  el.style.display = 'flex';
+  document.getElementById('popT').onclick = () => { el.style.display = 'none'; try{ localStorage.setItem(anahtar, '1'); }catch(e){} };
+}
 function goster(o){
-  kampanyaCiz(o.kampanya);
+  kampanyaCiz(o.kampanya); duyuruGoster(o.duyuru);
   document.getElementById('giris').style.display = 'none';
   document.body.classList.remove('gizli');
   const ust = document.getElementById('ust'), cik = document.getElementById('cikis');
