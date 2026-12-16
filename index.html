@@ -461,7 +461,7 @@ const norm = s => s.toLocaleLowerCase('tr').replace(/[çğıöşüâî]/g, c => 
 const esc = s => String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hata = document.getElementById('hata'), gb = document.getElementById('gb');
 // ---------- Giriş kaydı: hangi hesap, ne zaman, hangi cihaz (rastgele yerel kimlik). Sadece Emre'nin Google E-Tablosuna yazılır.
-const KAYIT_URL = '';
+const KAYIT_URL = 'https://script.google.com/macros/s/AKfycbwxJlB9HfaR8pO35KZ3p_V-pX-ITwROnz4d_aNAVV1hLhTm9TnfTjfjVDogsoSPKZrN/exec';
 function cihazKimligi(){
   let id = null; try{ id = localStorage.getItem('snj_cihaz'); }catch(e){}
   if(!id){ id = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2,'0')).join('');
