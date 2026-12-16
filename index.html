@@ -77,7 +77,7 @@ footer{color:var(--tx2);font-size:11.5px;padding:14px 16px 34px;max-width:1080px
 
 <header><h1 id="h1"></h1><div class="sub" id="sub"></div></header>
 <nav id="nav">
- <button data-s="ozet" class="on">Özet</button><button data-s="kampanya">Kampanyalar</button><button data-s="riskli" style="display:none">Riskli cari</button><button data-s="almayan">Almayanlar</button><button data-s="musteri">Kayıp / Yeni</button><button data-s="marka">Markalar</button>
+ <button data-s="ozet" class="on">Özet</button><button data-s="kampanya">Kampanyalar</button><button data-s="riskli" style="display:none">Riskli cari</button><button data-s="musteriler" style="display:none">Müşteriler</button><button data-s="almayan">Almayanlar</button><button data-s="musteri">Kayıp / Yeni</button><button data-s="marka">Markalar</button>
 </nav>
 <main>
 <section id="ozet" class="on">
@@ -91,6 +91,7 @@ footer{color:var(--tx2);font-size:11.5px;padding:14px 16px 34px;max-width:1080px
  <div class="card"><h2>Aylık nokta (müşteri) sayısı</h2><div class="leg"><span><i style="background:var(--s25)"></i><span class="yOnce"></span></span><span><i style="background:var(--s26)"></i><span class="yBu"></span></span></div><div id="chNokta"></div></div>
 </section>
 <section id="riskli"><div class="card"><h2>Riskli cariler (vadesi geçmiş)</h2><p class="note" id="rskN"></p><div class="kpis" id="rskK" style="margin-bottom:12px"></div><input type="search" id="rskAra" placeholder="Cari ara…"><div class="tw"><table id="rskT"></table></div></div></section>
+<section id="musteriler"><div class="card"><h2>Müşteriler</h2><p class="note" id="musN"></p><input type="search" id="musAra" placeholder="Müşteri adı veya kodu ara…"><div id="musL"></div></div></section>
 <section id="kampanya"><div class="card"><h2 id="kmpB">Aktif kampanyalar</h2><p class="note" id="kmpN"></p><div id="kmpL"></div></div></section>
 <section id="almayan">
  <div class="card"><h2>Son 3 ay alıp bu ay henüz almayanlar</h2><p class="note" id="almNote"></p>
@@ -172,6 +173,23 @@ if(V.marka_ay){ $('#mAyB').textContent = `Bu ay markalara göre (${AY[sonT.getMo
       f.map(r => { const kir = (r.g61||0)+(r.g90||0) > 0; return `<tr style="${kir?'background:color-mix(in srgb, var(--down) 12%, transparent)':''}"><td>${kir?'<b style="color:var(--down)">● </b>':''}${esc(r.ad)}<div class="mut" style="font-size:11.5px">${esc(r.kod)}${r.son_satis?' · son satış '+esc(r.son_satis):''}</div></td>
         <td class="n"><b style="color:var(--down)">${fmt(r.vg)} ₺</b></td><td class="n">${fmt(r.g31)}</td><td class="n">${fmt(r.g61)}</td><td class="n">${fmt(r.g90)}</td><td class="n mut">${fmt(r.acik)}</td><td class="n">${fmt(r.gun)} gün</td><td>${esc(r.son_tahsilat||'–')}</td></tr>`; }).join(''); };
   ciz(''); $('#rskAra').oninput = e => ciz(e.target.value.trim());
+})();
+// ---------- Müşteriler (sadece site; bölge temsilcisi + yönetici). Müşteriye dokununca bu yılki son 5 fatura
+(function(){
+  const sec = document.getElementById('musteriler'), btn = document.querySelector('nav button[data-s=musteriler]'); if(!sec) return;
+  const L = (V.musteriler||null) && [...V.musteriler].sort((p,q) => String(p.Ad).localeCompare(String(q.Ad), 'tr')); if(btn) btn.style.display = L ? '' : 'none'; if(!L) return;
+  const my = V.musteri_yil || YIL, N = V.musteri_n || 5;
+  const tt = s => s ? s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(0,4) : '–';
+  $('#musN').textContent = `${de(my)} bu bölgeden faturası kesilen ${fmt(L.length)} müşteri. Müşteriye dokununca ${de(my)} kesilen son ${N} faturası açılır (${my} öncesi gösterilmez). Faturaya dokununca ürünler, miktar, birim fiyat ve tutar görünür. Fiyatlar KDV ve iskonto dahil (net ödenen). Bekleyen (faturası kesilmemiş) siparişler yok.`;
+  const fat = r => !r.f.length ? '<p class="mut">Fatura yok</p>' : `<p class="note" style="margin:6px 0">${r.n>N?`${de(my)} ${fmt(r.n)} faturası var, son ${N} tanesi:`:`${de(my)} ${r.n} faturası var:`}</p>` +
+    r.f.map(x => `<details style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0"><summary style="cursor:pointer;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>${tt(x.t)} <span class="mut" style="font-weight:400">· No ${esc(x.no)}</span></span><span>${fmt(x.k, x.k%1?1:0)} koli · <b>${fmt(x.tl)} ₺</b></span></summary>
+      <div class="tw"><table style="margin-top:6px;font-size:12.5px"><tr><th>Ürün</th><th class="n">Miktar</th><th class="n">Birim fiyat ₺</th><th class="n">Tutar ₺</th></tr>${x.s.map(u => `<tr><td>${esc((V.musteri_urun||[])[u[0]] ?? u[0])}${u[4]?'<span class="tag">promosyon</span>':''}</td><td class="n">${fmt(u[1], u[1]%1?1:0)} ${esc(u[2])}</td><td class="n">${u[1]?fmt(u[3]/u[1],2):'–'}</td><td class="n">${fmt(u[3],2)}</td></tr>`).join('')}</table></div></details>`).join('');
+  const ciz = q => { q = (q||'').toLocaleLowerCase('tr');
+    const f = q ? L.filter(r => (r.Ad||'').toLocaleLowerCase('tr').includes(q) || String(r.Kod).includes(q)) : L;
+    $('#musL').innerHTML = f.length ? f.map(r => `<details class="mus" data-k="${esc(r.Kod)}" style="border-bottom:1px solid var(--line);padding:10px 2px"><summary style="cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center"><span>${esc(r.Ad)}<div class="mut" style="font-size:11.5px;font-weight:400">${esc(r.Kod)}${r.Tip?' · '+esc(r.Tip):''}</div></span><span class="mut" style="font-size:12px;font-weight:400;text-align:right;white-space:nowrap">son fatura ${tt(r.son)}<br>${fmt(r.n)} fatura · ${fmt(r.koli)} koli</span></summary><div class="fl"></div></details>`).join('') : '<p class="mut">Kayıt yok</p>';
+    const ix = Object.fromEntries(f.map(r => [r.Kod, r]));
+    $('#musL').querySelectorAll('details.mus').forEach(d => d.addEventListener('toggle', () => { const b = d.querySelector('.fl'); if(d.open && !b.innerHTML) b.innerHTML = fat(ix[d.dataset.k]); })); };
+  $('#musAra').value = ''; ciz(''); $('#musAra').oninput = e => ciz(e.target.value.trim());
 })();
 // ---------- Prim
 (function(){
