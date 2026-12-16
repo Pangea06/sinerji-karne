@@ -85,6 +85,7 @@ footer{color:var(--tx2);font-size:11.5px;padding:14px 16px 34px;max-width:1080px
  <div class="kpis" id="kpis"></div>
  <div class="card" id="hedefK" style="margin-top:12px"></div>
  <div class="card" id="primK"></div>
+ <div class="card" id="tahK" style="display:none"></div>
  <div class="card" style="margin-top:12px"><h2>Ürün grubuna göre</h2><p class="note">Bu yıl / geçen yıl aynı dönem. Yan ürün altında markalar (ürün ek grup) ayrı ayrı. Nokta = en az 1 koli alan müşteri.</p><div class="tw"><table id="grupT"></table></div></div>
  <div class="card"><h2 id="mAyB">Bu ay markalara göre</h2><p class="note">Her ürün ek grubunun bu ayki kolisi ve alan nokta sayısı, geçen yıl aynı günlerle.</p><div class="tw"><table id="mAyT"></table></div></div>
  <div class="card"><h2>Aylık koli</h2><p class="note" id="aylikNote"></p><div class="leg"><span><i style="background:var(--s25)"></i><span class="yOnce"></span></span><span><i style="background:var(--s26)"></i><span class="yBu"></span></span></div><div id="chKoli"></div></div>
@@ -165,14 +166,29 @@ if(V.marka_ay){ $('#mAyB').textContent = `Bu ay markalara göre (${AY[sonT.getMo
 (function(){
   const sec = document.getElementById('riskli'), btn = document.querySelector('nav button[data-s=riskli]'); if(!sec) return;
   const L = V.riskli; if(btn) btn.style.display = L ? '' : 'none'; if(!L) return;
-  const top = k => L.reduce((a,r) => a + (r[k]||0), 0);
-  $('#rskN').textContent = `${V.riskli_tarih} yaşlandırmasına göre (KDV dahil, 30 gün vade). Vadesi geçmiş (31+ gün) bakiyesi olan carilerin; ziyarette tahsilatı hatırla. 61 gün üstü kırmızı.`;
-  $('#rskK').innerHTML = [['Riskli cari', fmt(L.length)], ['Vadesi geçmiş', fmt(top('vg'))+' ₺'], ['90 gün üstü', fmt(top('g90'))+' ₺']].map(([l,v]) => `<div class="kpi"><div class="l">${l}</div><div class="v" style="color:var(--down)">${v}</div></div>`).join('');
+  const top = k => L.reduce((a,r) => a + (r[k]||0), 0), tahT = L.reduce((a,r) => a + (r.tah||[]).reduce((x,p) => x+p[1], 0), 0);
+  const tsn = V.tahsilat_son ? V.tahsilat_son.slice(8,10)+'.'+V.tahsilat_son.slice(5,7)+'.'+V.tahsilat_son.slice(0,4) : '';
+  $('#rskN').textContent = `${V.riskli_tarih} yaşlandırmasına göre (KDV dahil, 30 gün vade)${tsn?`; ${tsn} tarihine kadar alınan tahsilatlar en eski borçtan başlayarak düşüldü`:''}. Vadesi geçmiş (31+ gün) bakiyesi olan carilerin; ziyarette tahsilatı hatırla. 61 gün üstü kırmızı.`;
+  $('#rskK').innerHTML = [['Riskli cari', fmt(L.filter(r => r.vg>=1).length)], ['Vadesi geçmiş', fmt(top('vg'))+' ₺'], ['90 gün üstü', fmt(top('g90'))+' ₺']].map(([l,v]) => `<div class="kpi"><div class="l">${l}</div><div class="v" style="color:var(--down)">${v}</div></div>`).join('')
+    + (tahT ? `<div class="kpi"><div class="l">Yaşlandırma sonrası tahsilat</div><div class="v" style="color:var(--up)">${fmt(tahT)} ₺</div></div>` : '');
   const ciz = q => { const f = q ? L.filter(r => r.ad.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')) || String(r.kod).includes(q)) : L;
     $('#rskT').innerHTML = `<tr><th>Cari</th><th class="n">Vadesi geçmiş</th><th class="n">31-60</th><th class="n">61-90</th><th class="n">90+</th><th class="n">Toplam açık</th><th class="n">En eski</th><th>Son tahsilat</th></tr>` +
-      f.map(r => { const kir = (r.g61||0)+(r.g90||0) > 0; return `<tr style="${kir?'background:color-mix(in srgb, var(--down) 12%, transparent)':''}"><td>${kir?'<b style="color:var(--down)">● </b>':''}${esc(r.ad)}<div class="mut" style="font-size:11.5px">${esc(r.kod)}${r.son_satis?' · son satış '+esc(r.son_satis):''}</div></td>
-        <td class="n"><b style="color:var(--down)">${fmt(r.vg)} ₺</b></td><td class="n">${fmt(r.g31)}</td><td class="n">${fmt(r.g61)}</td><td class="n">${fmt(r.g90)}</td><td class="n mut">${fmt(r.acik)}</td><td class="n">${fmt(r.gun)} gün</td><td>${esc(r.son_tahsilat||'–')}</td></tr>`; }).join(''); };
+      f.map(r => { const kir = (r.g61||0)+(r.g90||0) > 0, tah = (r.tah||[]).map(p => `<div style="color:var(--up);font-size:12px;font-weight:600">Tahsilat alındı: ${esc(p[0])} · ${fmt(p[1])} ₺</div>`).join(''); return `<tr style="${kir?'background:color-mix(in srgb, var(--down) 12%, transparent)':''}"><td>${kir?'<b style="color:var(--down)">● </b>':''}${esc(r.ad)}<div class="mut" style="font-size:11.5px">${esc(r.kod)}${r.son_satis?' · son satış '+esc(r.son_satis):''}</div>${tah}</td>
+        <td class="n">${r.vg>=1?`<b style="color:var(--down)">${fmt(r.vg)} ₺</b>`:'<b style="color:var(--up)">Kapandı</b>'}${r.vg0!=null&&r.vg0!==r.vg?`<div class="mut" style="font-size:11.5px">önce ${fmt(r.vg0)} ₺</div>`:''}</td><td class="n">${fmt(r.g31)}</td><td class="n">${fmt(r.g61)}</td><td class="n">${fmt(r.g90)}</td><td class="n mut">${fmt(r.acik)}</td><td class="n">${fmt(r.gun)} gün</td><td>${esc(r.son_tahsilat||'–')}</td></tr>`; }).join(''); };
   ciz(''); $('#rskAra').oninput = e => ciz(e.target.value.trim());
+})();
+// ---------- Tahsilat (sadece site; ProfTicari cari hareket dökümü, tahsilat/script/tahsilat.py)
+(function(){
+  const el = document.getElementById('tahK'); if(!el) return;
+  const T = V.tahsilat; el.style.display = T ? '' : 'none'; if(!T) return;
+  const s = new Date(V.tahsilat_son), g2 = d => d.slice(8,10)+'.'+d.slice(5,7), sg = T.gun.find(x => x[0]===V.tahsilat_tam) || T.gun[T.gun.length-1];
+  const tur = Object.entries(T.tur).filter(x => x[1]);
+  el.innerHTML = `<h2>Tahsilat · ${AY[s.getMonth()]} 1-${s.getDate()}</h2><p class="note">ProfTicari'ye işlenen müşteri tahsilatları (KDV dahil). Çek ve senet alındığı gün sayılır.</p>
+   <div class="kpis"><div class="kpi"><div class="l">Bu ay tahsilat</div><div class="v">${fmt(T.tl)} ₺</div><div class="d mut">${fmt(T.n)} işlem · ${fmt(T.cari)} cari</div></div>
+   <div class="kpi"><div class="l">${g2(sg[0])} tahsilatı</div><div class="v">${fmt(sg[1])} ₺</div></div></div>
+   <div class="tw"><table style="margin-top:12px"><tr><th>Ödeme şekli</th><th class="n">Tutar</th><th class="n">Pay</th></tr>${tur.map(([k,x]) => `<tr><td>${esc(k)}</td><td class="n">${fmt(x)} ₺</td><td class="n mut">%${fmt(x/T.tl*100)}</td></tr>`).join('')}</table></div>
+   <details style="margin-top:10px"><summary style="cursor:pointer">Günlere göre</summary><div class="tw"><table style="font-size:12.5px"><tr><th>Gün</th><th class="n">Tahsilat</th></tr>${T.gun.filter(x => x[1]).map(x => `<tr><td>${g2(x[0])}</td><td class="n">${fmt(x[1])} ₺</td></tr>`).join('')}</table></div></details>
+   <details style="margin-top:8px"><summary style="cursor:pointer">En çok tahsilat yapılan cariler</summary><div class="tw"><table style="font-size:12.5px"><tr><th>Cari</th><th class="n">Tahsilat</th></tr>${T.buyuk.map(x => `<tr><td>${esc(x.ad)}<div class="mut" style="font-size:11.5px">${esc(x.kod)}</div></td><td class="n">${fmt(x.tl)} ₺</td></tr>`).join('')}</table></div></details>`;
 })();
 // ---------- Müşteriler (sadece site; bölge temsilcisi + yönetici). Müşteriye dokununca bu yılki son 5 fatura
 (function(){
@@ -436,6 +452,11 @@ function genelCiz(G, L){
    <tr><th>Bölge</th><th class="n">Toplam koli</th><th class="n">Yan ürün</th><th class="n">Hedef</th><th class="n">E+IB litre</th><th class="n">Nokta</th></tr>
    ${G.bolge.map(r => `<tr><td>${bl(r.Bolge)}</td><td class="n">${gf(r.koli)}</td><td class="n">${gf(r.yan)}</td><td class="n">${yanH(r)}</td><td class="n">${gf(r.litre)}</td><td class="n">${gf(r.nokta)}</td></tr>`).join('')}
    <tr><td><b>Toplam</b></td><td class="n"><b>${gf(a.koli)}</b></td><td class="n"><b>${gf(a.yan)}</b></td><td></td><td class="n"><b>${gf(a.litre)}</b></td><td class="n"><b>${gf(a.nokta)}</b></td></tr></table></div></div>
+  ${G.tahsilat?(() => { const T = G.tahsilat, tm = T.tam || T.son, sg = tm.slice(8,10)+'.'+tm.slice(5,7), bs = L.filter(v => T.bolge[v.kod]).map(v => [v.bolge, v.kisi, T.bolge[v.kod]]).concat(T.bolge.diger?[['Kurumsal / diğer','',T.bolge.diger]]:[]).sort((p,q) => q[2].tl-p[2].tl), son = b => (b.gun.find(x => x[0]===tm)||[0,0])[1];
+   return `<div class="card"><h2>Tahsilat · ${AYG[ay-1]} 1-${+T.son.slice(8,10)}</h2><p class="note">ProfTicari müşteri tahsilatları (KDV dahil, çek/senet alındığı gün). Cari, satış verisinde en son hangi bölgedeyse oraya yazıldı.</p><div class="tw"><table>
+   <tr><th>Bölge</th><th class="n">Bu ay</th><th class="n">${sg}</th><th class="n">Kredi kartı</th><th class="n">Nakit</th><th class="n">Havale</th><th class="n">Çek / senet</th><th class="n">Mahsup</th></tr>
+   ${bs.map(([b,k,x]) => `<tr><td>${esc(b)}${k?`<div class="mut" style="font-size:11.5px">${esc(k)}</div>`:''}</td><td class="n"><b>${gf(x.tl)} ₺</b></td><td class="n">${gf(son(x))}</td>${['Kredi kartı','Nakit','Havale','Çek / senet','Mahsup'].map(t => `<td class="n mut">${gf(x.tur[t])}</td>`).join('')}</tr>`).join('')}
+   <tr><td><b>Toplam</b></td><td class="n"><b>${gf(T.tl)} ₺</b></td><td class="n"><b>${gf(bs.reduce((a,z)=>a+son(z[2]),0))}</b></td>${['Kredi kartı','Nakit','Havale','Çek / senet','Mahsup'].map(t => `<td class="n"><b>${gf(bs.reduce((a,z)=>a+(z[2].tur[t]||0),0))}</b></td>`).join('')}</tr></table></div></div>`; })():''}
   ${G.marka_ay?`<div class="card"><h2>Bu ay markalara göre</h2><p class="note">Tüm şirket, her ürün ek grubunun ${AYG[ay-1]} 1-${s.getDate()} kolisi ve noktası, geçen yıl aynı günlerle.</p><div class="tw"><table>
    <tr><th>Marka</th><th class="n">Koli</th><th class="n">Geçen yıl</th><th class="n">Nokta</th><th class="n">Geçen yıl</th></tr>
    ${G.marka_ay.map(r => `<tr><td>${esc(r.Marka)}</td><td class="n"><b>${gf(r.k26)}</b> ${gd(r.k26||0,r.k25||0)}</td><td class="n mut">${gf(r.k25)}</td><td class="n">${gf(r.n26)}</td><td class="n mut">${gf(r.n25)}</td></tr>`).join('')}</table></div></div>`:''}
