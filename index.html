@@ -168,7 +168,7 @@ if(V.marka_ay){ $('#mAyB').textContent = `Bu ay markalara göre (${AY[sonT.getMo
   const L = V.riskli; if(btn) btn.style.display = L ? '' : 'none'; if(!L) return;
   const top = k => L.reduce((a,r) => a + (r[k]||0), 0), tahT = L.reduce((a,r) => a + (r.tah||[]).reduce((x,p) => x+p[1], 0), 0);
   const tsn = V.tahsilat_son ? V.tahsilat_son.slice(8,10)+'.'+V.tahsilat_son.slice(5,7)+'.'+V.tahsilat_son.slice(0,4) : '';
-  $('#rskN').textContent = `${V.riskli_tarih} yaşlandırmasına göre (KDV dahil, 30 gün vade)${tsn?`; ${tsn} tarihine kadar alınan tahsilatlar en eski borçtan başlayarak düşüldü`:''}. Vadesi geçmiş (31+ gün) bakiyesi olan carilerin; ziyarette tahsilatı hatırla. 61 gün üstü kırmızı.`;
+  $('#rskN').textContent = `${V.riskli_tarih} yaşlandırmasına göre (KDV dahil, 30 gün vade)${tsn?`; ${tsn} tarihine kadar alınan tahsilatlar en eski borçtan başlayarak düşüldü`:''}${V.bakiye_tarih?`; toplam açık ${V.bakiye_tarih} borç alacak raporundan, vadesi geçmiş bu bakiyeyi aşmaz`:''}. Vadesi geçmiş (31+ gün) bakiyesi olan carilerin; ziyarette tahsilatı hatırla. 61 gün üstü kırmızı.`;
   $('#rskK').innerHTML = [['Riskli cari', fmt(L.filter(r => r.vg>=1).length)], ['Vadesi geçmiş', fmt(top('vg'))+' ₺'], ['90 gün üstü', fmt(top('g90'))+' ₺']].map(([l,v]) => `<div class="kpi"><div class="l">${l}</div><div class="v" style="color:var(--down)">${v}</div></div>`).join('')
     + (tahT ? `<div class="kpi"><div class="l">Yaşlandırma sonrası tahsilat</div><div class="v" style="color:var(--up)">${fmt(tahT)} ₺</div></div>` : '');
   const ciz = q => { const f = q ? L.filter(r => r.ad.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')) || String(r.kod).includes(q)) : L;
