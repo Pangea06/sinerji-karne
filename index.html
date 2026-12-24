@@ -437,6 +437,20 @@ function goster(o){
 const gf = (x,d=0) => x==null||isNaN(x) ? '–' : Number(x).toLocaleString('tr-TR',{maximumFractionDigits:d,minimumFractionDigits:d});
 const gd = (a,b) => { if(!b) return '<span class="mut">–</span>'; const p=(a-b)/b*100; return `<span class="${p>=0?'up':'down'}">${p>=0?'▲ +':'▼ '}${gf(p,1)}%</span>`; };
 const AYG = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+// Erikli ve Int.Brand (Nestlé) ayrı ayrı: ay ay + yıl toplamı. olcu: koli | litre | nokta
+function eibAylikCiz(G, olcu){
+  const s = new Date(G.son), ay = s.getMonth()+1, yil = s.getFullYear(), T = G.eib_toplam, ad = {koli:'Koli', litre:'Litre', nokta:'Nokta'};
+  const sut = [['Erikli','Erikli'],['Int.Brand','Int.Brand Nestlé'],['Toplam','Toplam']], x = (o,g) => ((o||{})[g]||{})[olcu]||0;
+  const hucre = (r,g,kalin) => `<td class="n">${kalin?'<b>':''}${gf(x(r.bu,g))}${kalin?'</b>':''} <div class="mut" style="font-size:11.5px">(${gf(x(r.gecen,g))})</div></td>`;
+  const satir = (l,r,kalin) => `<tr><td>${kalin?`<b>${l}</b>`:l}</td>${sut.map(([g]) => hucre(r,g,kalin||g==='Toplam')).join('')}</tr>`;
+  const el = document.getElementById('eibAy');
+  el.innerHTML = `<h2>${yil} Erikli ve Int.Brand Nestlé satışı</h2><p class="note">1 Ocak - ${s.getDate()} ${AYG[ay-1]} ${yil}, tüm bölgeler. Parantez içi ${yil-1} aynı dönem (${AYG[ay-1]} ve toplam ${s.getDate()}. güne kadar). Int.Brand Nestlé: S.Pellegrino ve Perrier.${olcu==='nokta'?' Nokta toplamında aynı müşteri bir kez sayılır.':''}</p>
+   <div class="chips">${Object.entries(ad).map(([k,l]) => `<button type="button" data-o="${k}" class="${k===olcu?'on':''}">${l}</button>`).join('')}</div>
+   <div class="kpis" style="margin-bottom:12px">${sut.map(([g,l]) => `<div class="kpi"><div class="l">${l} · ${yil} ${ad[olcu].toLocaleLowerCase('tr')}</div><div class="v">${gf(x(T.bu,g))}</div><div class="d">${gd(x(T.bu,g),x(T.gecen,g))} <span class="mut">${yil-1}: ${gf(x(T.gecen,g))}</span></div></div>`).join('')}</div>
+   <div class="tw" style="max-height:none"><table><tr><th>Ay</th>${sut.map(([,l]) => `<th class="n" style="white-space:normal">${l}</th>`).join('')}</tr>
+   ${G.eib_aylik.map(r => satir(AYG[r.Ay-1], r)).join('')}${satir(yil+' toplam', T, true)}</table></div>`;
+  el.querySelectorAll('.chips button').forEach(b => b.onclick = () => eibAylikCiz(G, b.dataset.o));
+}
 function genelCiz(G, L){
   const s = new Date(G.son), ay = s.getMonth()+1, yil = s.getFullYear(), a = G.bu26, b = G.bu25;   // bu26/bu25 = bu yıl / geçen yıl (G.son'dan)
   const k = (l,x,y,ek='') => `<div class="kpi"><div class="l">${l}</div><div class="v">${gf(x)}</div><div class="d">${gd(x,y)} <span class="mut">${yil-1} aynı dönem: ${gf(y)}</span>${ek}</div></div>`;
@@ -449,6 +463,7 @@ function genelCiz(G, L){
   <h1 style="font-size:22px;margin:4px 0 2px">Sinerji genel toplam${G.sadece_eib?' · '+esc(G.filtre_ad||'Erikli + Int.Brand'):''}</h1>
   <div class="mut" style="font-size:13px;margin-bottom:12px">${AYG[ay-1]} 1-${s.getDate()} (${s.toLocaleDateString('tr-TR')} tarihine kadar), tüm bölgeler + kurumsal + merkez depo</div>
   <div class="kpis">${k(G.sadece_eib?'Bu ay '+esc(G.filtre_ad||'Erikli + Int.Brand')+' koli':'Bu ay toplam koli',a.koli,b.koli)}${G.sadece_eib?'':k('Yan ürün koli',a.yan,b.yan)}${G.marka_filtre?'':k('Erikli + Int.Brand litre',a.litre,b.litre, `<div class="mut">${gf(a.su_koli)} koli</div>`)}${k('Sipariş alınan nokta',a.nokta,b.nokta, G.marka_filtre?'':`<div class="mut">Erikli + IB alan: ${gf(a.su_nokta)}</div>`)}</div>
+  ${G.eib_aylik?'<div class="card" id="eibAy" style="margin-top:12px"></div>':''}
   <div class="card" style="margin-top:12px"><h2>Bölgelere göre bu ay</h2><p class="note">Yan ürün % = aylık ${gf(G.hedef)} koli hedefine göre (yeşil: bugüne kadar olması gereken ${gf(tempo)} kolinin üstünde, Pazar hariç).</p><div class="tw"><table id="gBolge">
    <tr><th>Bölge</th><th class="n">Toplam koli</th><th class="n">Yan ürün</th><th class="n">Hedef</th><th class="n">E+IB litre</th><th class="n">Nokta</th></tr>
    ${G.bolge.map(r => `<tr><td>${bl(r.Bolge)}</td><td class="n">${gf(r.koli)}</td><td class="n">${gf(r.yan)}</td><td class="n">${yanH(r)}</td><td class="n">${gf(r.litre)}</td><td class="n">${gf(r.nokta)}</td></tr>`).join('')}
@@ -471,6 +486,7 @@ function genelCiz(G, L){
    <tr><th>Ay</th><th class="n">Toplam koli</th><th class="n">Yan ürün koli</th><th class="n">E+IB litre</th><th class="n">Nokta</th></tr>
    ${G.aylik.map(r => { const p=a25(r.Ay); return `<tr><td>${AYG[r.Ay-1]}</td><td class="n">${gf(r.koli)} <div class="mut" style="font-size:11.5px">(${gf(p.koli)})</div></td><td class="n">${gf(r.yan)} <div class="mut" style="font-size:11.5px">(${gf(p.yan)})</div></td><td class="n">${gf(r.litre)} <div class="mut" style="font-size:11.5px">(${gf(p.litre)})</div></td><td class="n">${gf(r.nokta)} <div class="mut" style="font-size:11.5px">(${gf(p.nokta)})</div></td></tr>`; }).join('')}
   </table></div></div>`;
+  if(G.eib_aylik) eibAylikCiz(G, 'koli');
   if(G.sadece_eib){ const ts = document.querySelectorAll('#genel table');
     const sil = (tb, idx) => [...tb.rows].forEach(r => idx.slice().sort((x,y)=>y-x).forEach(i => r.cells[i] && r.cells[i].remove()));
     const gb = document.getElementById('gBolge'), ga = document.getElementById('gAylik');
