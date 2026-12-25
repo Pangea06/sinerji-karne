@@ -77,7 +77,7 @@ footer{color:var(--tx2);font-size:11.5px;padding:14px 16px 34px;max-width:1080px
 
 <header><h1 id="h1"></h1><div class="sub" id="sub"></div></header>
 <nav id="nav">
- <button data-s="ozet" class="on">Özet</button><button data-s="kampanya">Kampanyalar</button><button data-s="riskli" style="display:none">Riskli cari</button><button data-s="musteriler" style="display:none">Müşteriler</button><button data-s="almayan">Almayanlar</button><button data-s="musteri">Kayıp / Yeni</button><button data-s="marka">Markalar</button>
+ <button data-s="ozet" class="on">Özet</button><button data-s="geciken" style="display:none">Gecikenler</button><button data-s="kampanya">Kampanyalar</button><button data-s="riskli" style="display:none">Riskli cari</button><button data-s="musteriler" style="display:none">Müşteriler</button><button data-s="almayan">Almayanlar</button><button data-s="musteri">Kayıp / Yeni</button><button data-s="marka">Markalar</button>
 </nav>
 <main>
 <section id="ozet" class="on">
@@ -90,6 +90,10 @@ footer{color:var(--tx2);font-size:11.5px;padding:14px 16px 34px;max-width:1080px
  <div class="card"><h2 id="mAyB">Bu ay markalara göre</h2><p class="note">Her ürün ek grubunun bu ayki kolisi ve alan nokta sayısı, geçen yıl aynı günlerle.</p><div class="tw"><table id="mAyT"></table></div></div>
  <div class="card"><h2>Aylık koli</h2><p class="note" id="aylikNote"></p><div class="leg"><span><i style="background:var(--s25)"></i><span class="yOnce"></span></span><span><i style="background:var(--s26)"></i><span class="yBu"></span></span></div><div id="chKoli"></div></div>
  <div class="card"><h2>Aylık nokta (müşteri) sayısı</h2><div class="leg"><span><i style="background:var(--s25)"></i><span class="yOnce"></span></span><span><i style="background:var(--s26)"></i><span class="yBu"></span></span></div><div id="chNokta"></div></div>
+</section>
+<section id="geciken">
+ <div class="card"><h2>Siparişi geciken müşteriler</h2><p class="note" id="gecN"></p>
+ <div class="chips" id="gecChips"></div><input type="search" id="gecAra" placeholder="Müşteri ara…"><div class="tw"><table id="gecT"></table></div></div>
 </section>
 <section id="riskli"><div class="card"><h2>Riskli cariler (vadesi 1 ayı geçen)</h2><p class="note" id="rskN"></p><div class="kpis" id="rskK" style="margin-bottom:12px"></div><input type="search" id="rskAra" placeholder="Cari ara…"><div class="tw"><table id="rskT"></table></div></div></section>
 <section id="musteriler"><div class="card"><h2>Müşteriler</h2><p class="note" id="musN"></p><input type="search" id="musAra" placeholder="Müşteri adı veya kodu ara…"><div id="musL"></div></div></section>
@@ -282,6 +286,21 @@ function table(el, cols, rows, q){
     (f.length ? f.map(r => `<tr>${cols.map(c=>`<td class="${c.n?'n':''}">${c.f?c.f(r):esc(r[c.k])}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${cols.length}" class="mut">Kayıt yok</td></tr>`);
 }
 const adCol = {t:'Müşteri', f:r => `${esc(r.Ad)}<div class="mut" style="font-size:11.5px">${esc(r.Kod)}${r.Tip?' · '+esc(r.Tip):''}</div>`};
+// ---------- Gecikenler (hesapla.py gecikenler; kısıtlı hesaplarda yok)
+(function(){
+  const L = V.geciken; $('nav button[data-s=geciken]').style.display = L ? '' : 'none'; if(!L) return;
+  const borc = new Set((V.riskli||[]).filter(r => r.vg>1).map(r => String(r.kod)));
+  const gr = [['Yeni gecikenler', L.filter(r => !r.uzun)], ['Uzun süredir almayanlar', L.filter(r => r.uzun)]]; let i = 0;
+  $('#gecN').innerHTML = `Müşterinin son 6 aydaki normal sipariş aralığına göre, <b>${sonStr}</b> itibarıyla siparişi gecikenler. Örnek: haftada bir alan müşteri 10 gündür almadıysa burada görünür. Ayda en çok koli alan üstte. 6 ayda 5 günden az sipariş verenler listeye girmez.`;
+  const ciz = () => {
+    $('#gecChips').innerHTML = gr.map(([a,x],j) => `<button class="${j===i?'on':''}">${a} (${x.length})</button>`).join('');
+    $('#gecChips').querySelectorAll('button').forEach((b,j) => b.onclick = () => { i = j; ciz(); });
+    table($('#gecT'), [{t:'Müşteri', f:r => adCol.f(r) + (borc.has(String(r.Kod))?'<div style="font-size:11.5px;color:var(--down)">Vadesi geçmiş borcu var</div>':'')},
+      {t:'Gecikme',n:1,f:r=>`<b style="color:var(--down)">${fmt(r.gecen)} gündür yok</b><div class="mut" style="font-size:11.5px">normali ${fmt(r.normal)} gün</div>`},
+      {t:'Ayda koli',n:1,f:r=>`<b>${fmt(r.ay_koli)}</b>`}, {t:'Son alım',f:r=>`${esc(r.son_alim)}<div class="mut" style="font-size:11.5px">${fmt(r.son_koli)} koli</div>`},
+      {t:'Rut günü',k:'gun'}, {t:'En çok aldığı',k:'markalar'}], gr[i][1], $('#gecAra').value.trim()); };
+  $('#gecAra').value = ''; $('#gecAra').oninput = ciz; ciz();
+})();
 // ---------- Almayanlar
 const GUN = ['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 let gun = 'Tümü';
