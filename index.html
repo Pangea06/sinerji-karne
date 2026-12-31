@@ -236,7 +236,7 @@ details summary{font-size:16px}#musL details{font-size:15px}#dyEd input:not([typ
 
 <header><h1 id="h1"></h1><div class="sub" id="sub"></div></header>
 <nav id="nav">
- <button data-s="ozet" class="on">Özet</button><button data-s="geciken" style="display:none">Gecikenler</button><button data-s="kampanya">Kampanyalar</button><button data-s="riskli" style="display:none">Riskli cari</button><button data-s="musteriler" style="display:none">Müşteriler</button><button data-s="almayan">Almayanlar</button><button data-s="musteri">Kayıp / Yeni</button><button data-s="marka">Markalar</button>
+ <button data-s="ozet" class="on">Özet</button><button data-s="geciken" style="display:none">Gecikenler</button><button data-s="kampanya">Kampanyalar</button><button data-s="riskli" style="display:none">Riskli cari</button><button data-s="musteriler" style="display:none">Müşteriler</button><button data-s="almayan">Almayanlar</button><button data-s="musteri">Kayıp / Yeni</button><button data-s="marka">Markalar</button><button data-s="yilsonu" style="display:none">Yıl sonu</button>
 </nav>
 <main>
 <section id="ozet" class="on">
@@ -271,6 +271,7 @@ details summary{font-size:16px}#musL details{font-size:15px}#dyEd input:not([typ
 <section id="marka">
  <div class="card"><h2 id="markaB">Markalara göre</h2><p class="note" id="markaN"></p><div class="tw"><table id="markaT"></table></div></div>
 </section>
+<section id="yilsonu"></section>
 </main>
 <footer id="foot"></footer>
 <div class="tip" id="tip"></div>
@@ -321,6 +322,23 @@ function drawOzet(){
       return h; }).join('');
 }
 drawOzet();
+// ---------- Yıl sonu kıyası: bölgede kendi sekmesi, genel toplamda kart (giris.html de çağırır)
+function yilSonuCiz(el, S, o){   // o: {eib, marka_filtre, filtre_ad, bolge:true ise bölge tablosu}
+  const Y = S.yil, tam = S.gun===31, x = (r,k) => (r||{})[k]||0, kk = 'style="font-size:11.5px"';
+  const olc = [['koli','Toplam koli'],['yan','Yan ürün koli'],['litre','Erikli + Int.Brand litre'],['nokta','Alan müşteri']].filter(([k]) => !(o.eib && k==='yan') && !(o.marka_filtre && k==='litre'));
+  const huc = (r,k) => `<td class="n"><b>${fmt(x(r.bu,k))}</b> ${dl(x(r.bu,k),x(r.gecen,k))}<div class="mut" ${kk}>${Y-1}: ${fmt(x(r.gecen,k))}</div></td>`;
+  const tablo = (bas, L, ad) => `<div class="tw"><table><tr><th>${bas}</th>${olc.map(([,l]) => `<th class="n">${l}</th>`).join('')}</tr>${L.map(r => `<tr><td>${ad(r)}</td>${olc.map(([k]) => huc(r,k)).join('')}</tr>`).join('')}<tr><td><b>Toplam</b></td>${olc.map(([k]) => huc(S,k)).join('')}</tr></table></div>`;
+  const bol = n => { const m = String(n).replace(/^Diğer: /,'').match(/^(.*?)(?: \((.*)\))?$/); return esc(m[1]) + (m[2] ? `<div class="mut" ${kk}>${esc(m[2].replace('Selçuk Akar','Semih Yıldız'))}</div>` : ''); };
+  el.innerHTML = `<div class="card"><h2>${Y} ve ${Y-1} yıl sonu kıyası</h2><p class="note">${tam ? 'İki yılın da tamamı, 1 Ocak - 31 Aralık.' : `İki yılda da 1 Ocak - ${S.gun} Aralık arası.`}${o.eib ? ' Sadece '+esc(o.filtre_ad||'Erikli + Int.Brand')+'.' : ' Sultan iki yılda da dahil değil.'} Müşteri sayısında yıl içinde alan her müşteri bir kez sayılır.${o.uyari ? ' '+o.uyari : ''}</p>
+    <div class="kpis">${olc.map(([k,l]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${fmt(x(S.bu,k))}</div><div class="d">${dl(x(S.bu,k),x(S.gecen,k))} <span class="mut">${Y-1}: ${fmt(x(S.gecen,k))}</span></div></div>`).join('')}</div></div>
+   ${S.bolge ? `<div class="card"><h2>Bölgelere göre yıl</h2><p class="note">Ümraniye ve Beylerbeyi'nin bölge sınırları ${Y===2026?"2025'ten bu yana":'geçmişte'} değişti, bu iki bölgede fark tek başına satış farkı değildir.</p>${tablo('Bölge', S.bolge, r => bol(r.Bolge))}</div>` : ''}
+   <div class="card"><h2>Ay ay kıyas</h2>${tam ? '' : `<p class="note">Aralık iki yılda da ${S.gun}. güne kadar.</p>`}${tablo('Ay', S.aylik.filter(r => r.bu.koli!=null || r.gecen.koli!=null), r => AYU[r.Ay-1])}</div>
+   ${o.marka_filtre ? '' : `<div class="card"><h2>Markalara göre yıl</h2><div class="tw"><table><tr><th>Marka</th><th class="n">Koli ${Y}</th><th class="n">${Y-1}</th><th class="n">Değişim</th><th class="n">Müşteri ${Y}</th><th class="n">${Y-1}</th></tr>${S.marka.map(r => `<tr><td>${esc(r.Marka)}</td><td class="n"><b>${fmt(r.k26||0)}</b></td><td class="n mut">${fmt(r.k25||0)}</td><td class="n">${r.k25 ? dl(r.k26||0,r.k25) : '<span class="mut">yeni</span>'}</td><td class="n">${fmt(r.n26)}</td><td class="n mut">${fmt(r.n25)}</td></tr>`).join('')}</table></div></div>`}`;
+}
+window.yilSonuCiz = yilSonuCiz;
+{ const S = V.yilsonu, b = document.querySelector('nav button[data-s=yilsonu]'); b.style.display = S ? '' : 'none';
+  if(S) yilSonuCiz($('#yilsonu'), S, {eib:V.sadece_eib, marka_filtre:V.marka_filtre, filtre_ad:V.filtre_ad,
+    uyari: ['umraniye','beylerbeyi'].includes(V.kod) ? "Bölge sınırları 2025'ten bu yana değişti, fark tek başına satış farkı değildir." : V.kod==='seyma' && S.yil===2026 ? "Şeyma OOH Haziran 2026'da başladı, 2025 karşılığı yok." : ''}); }
 // ---------- Bu ay markalar
 if(V.marka_ay){ $('#mAyB').textContent = `Bu ay markalara göre (${AY[sonT.getMonth()]} 1-${sonT.getDate()})`;
   $('#mAyT').innerHTML = `<tr><th>Marka</th><th class="n">Koli</th><th class="n">Geçen yıl</th><th class="n">Değişim</th><th class="n">Nokta</th><th class="n">Geçen yıl</th></tr>` +
@@ -654,10 +672,10 @@ window.GRS = (() => {
     kutu.animate([{transform:'none'},{transform:yer}], {duration:760, easing:'cubic-bezier(.6,0,.2,1)', fill:'forwards'});
     giris.animate([{opacity:1},{opacity:1, offset:.62},{opacity:0}], {duration:900, fill:'forwards'}); giris.style.pointerEvents = 'none'; setTimeout(bit, 910); return 620; };
   // ---------- alt çubuk (telefon)
-  const I = {prim:'<path d="M9.500 4v16c5.500 0 9-3 9-8M5.500 12.500l8-4M5.500 16l8-4"/>', ozet:'<path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7.5a4.500 4.500 0 1 0 4.500 4.500"/>', musteriler:'<circle cx="12" cy="8" r="4"/><path d="M4 20.500c.8-4 4-6 8-6s7.200 2 8 6"/>', geciken:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5.300l3.400 2"/>', riskli:'<path d="M12 4 2.800 20h18.400z"/><path d="M12 10v4.500M12 17.300v.1"/>', kampanya:'<path d="M12.500 3H20.500v8l-9.500 9.500-8-8z"/><path d="M16.500 7.500v.1"/>', almayan:'<path d="M4 7.500 12 3.500l8 4v9l-8 4-8-4z"/><path d="m9 9.500 6 6m0-6-6 6"/>', musteri:'<path d="M7 20V4M3.500 7.500 7 4l3.500 3.500M17 4v16M13.500 16.500 17 20l3.500-3.500"/>', marka:'<path d="M5 20v-8M12 20V4M19 20v-5"/>', diger:'<path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="3.200"/>'};
+  const I = {yilsonu:'<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7M8 16.500l2.500-2.500 2 2L16 13"/>', prim:'<path d="M9.500 4v16c5.500 0 9-3 9-8M5.500 12.500l8-4M5.500 16l8-4"/>', ozet:'<path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7.5a4.500 4.500 0 1 0 4.500 4.500"/>', musteriler:'<circle cx="12" cy="8" r="4"/><path d="M4 20.500c.8-4 4-6 8-6s7.200 2 8 6"/>', geciken:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5.300l3.400 2"/>', riskli:'<path d="M12 4 2.800 20h18.400z"/><path d="M12 10v4.500M12 17.300v.1"/>', kampanya:'<path d="M12.500 3H20.500v8l-9.500 9.500-8-8z"/><path d="M16.500 7.500v.1"/>', almayan:'<path d="M4 7.500 12 3.500l8 4v9l-8 4-8-4z"/><path d="m9 9.500 6 6m0-6-6 6"/>', musteri:'<path d="M7 20V4M3.500 7.500 7 4l3.500 3.500M17 4v16M13.500 16.500 17 20l3.500-3.500"/>', marka:'<path d="M5 20v-8M12 20V4M19 20v-5"/>', diger:'<path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="3.200"/>'};
   const ik = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]||I.marka}</svg>`, nav = q('#nav');
   const alt = document.createElement('div'), sayfa = document.createElement('div'); alt.id = 'alt'; sayfa.id = 'sayfa'; document.body.append(alt, sayfa);
-  const SIRA = ['ozet','musteriler','geciken','riskli','prim','kampanya','almayan','musteri','marka'];
+  const SIRA = ['ozet','musteriler','geciken','riskli','prim','kampanya','almayan','musteri','marka','yilsonu'];
   const cubuk = () => { const B = qa('button', nav).filter(b => b.style.display !== 'none').sort((a,b) => SIRA.indexOf(a.dataset.s)-SIRA.indexOf(b.dataset.s)), on = (q('button.on', nav)||{dataset:{}}).dataset.s;
     document.body.classList.toggle('oz', on === 'ozet'); const n = B.length > 5 ? 4 : 5, son = B.slice(n);
     const dug = (b, t) => `<button type="button" data-s="${b.dataset.s}" class="${b.dataset.s===on?'on':''}">${ik(b.dataset.s)}${es(t||b.textContent)}</button>`;
@@ -879,6 +897,7 @@ function genelCiz(G, L){
     const gb = document.getElementById('gBolge'), ga = document.getElementById('gAylik');
     if(G.marka_filtre){ sil(gb,[2,3,4]); sil(ga,[2,3]); } else { sil(gb,[2,3]); sil(ga,[2]); }
     gb.closest('.card').querySelector('.note').textContent = 'Sadece ' + (G.filtre_ad||'Erikli + Int.Brand') + '.'; }
+  if(G.yilsonu){ const y = document.createElement('div'); y.id = 'gYil'; document.getElementById('genel').append(y); yilSonuCiz(y, G.yilsonu, {eib:G.sadece_eib, marka_filtre:G.marka_filtre, filtre_ad:G.filtre_ad}); }
   if(G.yonetici){ const c = document.createElement('div'); c.className = 'card'; c.id = 'dyEd'; document.getElementById('genel').append(c); duyuruEditor(G.o); }
   GRS.genel(G);
   scrollTo(0,0);
